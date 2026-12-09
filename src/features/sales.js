@@ -206,7 +206,7 @@ export function renderSalesTable() {
           >
             <div class="flex items-center gap-2.5">
               <i class="fa-solid ${isDayOpen ? 'fa-chevron-down' : 'fa-chevron-right'} text-xs text-slate-500 w-3"></i>
-              <span class="font-bold text-xs sm:text-sm text-slate-800">Dia ${d.dayLabel}</span>
+              <span class="font-bold text-xs sm:text-sm text-slate-800">Dia ${escapeHtmlAttr(d.dayLabel)}</span>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="px-2.5 py-0.5 rounded-full bg-slate-200/80 text-slate-700 font-semibold">
@@ -253,7 +253,7 @@ export function renderSalesTable() {
         >
           <div class="flex items-center gap-2.5">
             <i class="fa-solid ${isMonthOpen ? 'fa-chevron-down' : 'fa-chevron-right'} text-xs text-indigo-400 w-3"></i>
-            <span class="font-extrabold text-sm tracking-tight">${m.monthLabel}</span>
+            <span class="font-extrabold text-sm tracking-tight">${escapeHtmlAttr(m.monthLabel)}</span>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span class="px-2.5 py-1 rounded-full bg-white/10 text-slate-100 font-semibold">
@@ -287,9 +287,14 @@ export function exportSalesCSV() {
   const headers = ['ID Venda', 'Data e Hora', 'Itens', 'Subtotal', 'Desconto', 'Total', 'Pagamento', 'Observacoes'];
   const rows = state.vendas.map(v => [v.id_venda, v.data_hora, v.itens_resumo, v.subtotal,
     v.desconto, v.total_final, v.forma_pagamento, v.observacoes]);
-  const csv = [headers, ...rows].map(row => row.map(cell =>
-    '"' + String(cell ?? '').replace(/"/g, '""') + '"'
-  ).join(';')).join('\r\n');
+  function quoteCell(value) {
+    let text = String(value ?? '');
+    if (typeof value === 'string' && /^(?:\s*[=+@＝＋＠\-－]|[\t\r\n])/.test(text)) {
+      text = "'" + text;
+    }
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+  const csv = [headers, ...rows].map(row => row.map(quoteCell).join(';')).join('\r\n');
   const blob = new Blob(["﻿" + csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);

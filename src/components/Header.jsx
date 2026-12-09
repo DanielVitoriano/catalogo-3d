@@ -8,7 +8,7 @@ export function Header() {
     <div id="sync-banner" className="bg-slate-900 text-slate-300 text-xs py-1.5 px-4 flex items-center justify-between gap-2">
       <div className="flex items-center gap-2 min-w-0">
         <span id="sync-dot" className="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
-        <span id="sync-text" className="truncate">Sincronizando com Google Drive...</span>
+        <span id="sync-text" className="truncate">Carregando catálogo...</span>
       </div>
       <button onClick={() => syncFromGoogleSheet()} className="text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1 shrink-0">
         <i className="fa-solid fa-rotate"></i> Atualizar

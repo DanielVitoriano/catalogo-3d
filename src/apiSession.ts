@@ -12,15 +12,15 @@ export async function apiRequest(path: string, payload?: unknown) {
     cache: 'no-store', headers,
     body: payload === undefined ? undefined : JSON.stringify(payload),
   })
-  const data = await response.json()
   if (!response.ok) {
     if (response.status === 401 && token) {
       token = ''
       window.dispatchEvent(new Event('catalogo-session-ended'))
     }
-    throw new Error(data.message || 'HTTP ' + response.status)
+    const data = await response.json().catch(() => ({}))
+    throw new Error(data?.message || 'HTTP ' + response.status)
   }
-  return data
+  return response.json()
 }
 
 function authUrl(action: string) {
@@ -29,6 +29,7 @@ function authUrl(action: string) {
 
 export async function login(username: string, password: string) {
   const data = await apiRequest(authUrl('login'), { username, password })
+  if (typeof data?.token !== 'string' || !data.token) throw new Error('Resposta de login inválida.')
   token = data.token
 }
 export async function logout() {

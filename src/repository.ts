@@ -8,8 +8,9 @@ export async function loadCatalog() {
     cache: 'no-store', credentials: 'omit',
   })
   if (!res.ok) throw new Error('Consulta ao catálogo público falhou (HTTP ' + res.status + ').')
-  const [catalog] = await res.json()
-  if (!Array.isArray(catalog?.produtos)) throw new Error('Resposta inválida da consulta ao catálogo.')
+  const rows = await res.json()
+  const catalog = Array.isArray(rows) && rows.length === 1 ? rows[0] : null
+  if (!Array.isArray(catalog?.produtos) || !Array.isArray(catalog.tipos) || !Array.isArray(catalog.temas)) throw new Error('Resposta inválida da consulta ao catálogo.')
   return { ...catalog, vendas: [], status: 'success' }
 }
 

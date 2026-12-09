@@ -32,7 +32,7 @@ export function Sales() {
               <i className="fa-solid fa-angles-up"></i> Fechar tudo
             </button>
             <button onClick={() => exportSalesCSV()} className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-2">
-              <i className="fa-solid fa-file-csv"></i> Baixar CSV Backup
+              <i className="fa-solid fa-file-csv"></i> Exportar vendas em CSV
             </button>
           </div>
         </div>

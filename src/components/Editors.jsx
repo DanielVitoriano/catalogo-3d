@@ -105,7 +105,6 @@ export function Editors() {
           </div>
         </div>
         <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
-          <span className="text-[11px] text-slate-500">Substitui a lista na aba <b>configuracoes</b> da planilha</span>
           <button onClick={() => saveCategoriesToSheet()} className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
             Salvar Listas
           </button>

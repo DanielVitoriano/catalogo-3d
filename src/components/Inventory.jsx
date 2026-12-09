@@ -6,7 +6,6 @@ export function Inventory() {
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-bold text-lg text-slate-900">Gerenciamento do Catálogo</h2>
-          <p className="text-xs text-slate-500">Adicione, edite ou exclua itens diretamente na aba <code className="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-600">produtos</code> do Google Drive.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button onClick={() => openCategoriesModal()} className="px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-2">

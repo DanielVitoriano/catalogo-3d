@@ -1,118 +1,13 @@
-# 🖨️ Catálogo 3D
+# Catálogo Cascavel 3D Maker
 
-Site de catálogo para impressão 3D com dados puxados direto de uma planilha do Google Sheets.
-Hospedado gratuitamente no GitHub Pages.
+O catálogo público consulta a view catalogo_publico da Neon Data API. O Modo Feira autentica operadores na API Python e usa essa sessão para consultar estoque e vendas e registrar pedidos.
 
----
+## Desenvolvimento
 
-## ✅ O que você precisa
+Na raiz, execute npm ci, copie .env.example para .env.local e preencha VITE_NEON_DATA_API_URL com o endereço HTTPS da Data API terminado em /rest/v1. Execute npm run dev. Para usar o PDV local, o Vite encaminha /api ao backend em 127.0.0.1:8080. Para usar a API remota, configure VITE_PDV_API_URL com o endereço HTTPS terminado em /api/catalogo e permita a origem do frontend no backend.
 
-- [Node.js 20+](https://nodejs.org)
-- [Git](https://git-scm.com)
-- Uma conta no [GitHub](https://github.com)
-- Uma planilha no Google Sheets
+## GitHub Pages
 
----
+O workflow .github/workflows/deploy.yml publica dist a partir de main. Configure VITE_NEON_DATA_API_URL e VITE_PDV_API_URL como variáveis do repositório no GitHub Actions. Sem a segunda, o build publica somente a consulta pública. A API deve permitir a origem HTTPS do Pages. A conexão PostgreSQL com senha pertence ao ambiente do backend.
 
-## 🚀 Configuração passo a passo
-
-### 1. Clone o projeto e instale as dependências
-
-```bash
-git clone https://github.com/SEU_USUARIO/catalogo-3d.git
-cd catalogo-3d
-npm install
-```
-
-### 2. Configure sua planilha no Google Sheets
-
-**Estrutura da planilha (mantenha essa ordem de colunas):**
-
-| nome | categoria | material | preco | link_modelo | imagem_url | disponivel | descricao |
-|------|-----------|----------|-------|-------------|------------|------------|-----------|
-| Vaso Geométrico | Decoração | PLA | 35 | https://www.printables.com/... | https://drive.google.com/... | SIM | Vaso moderno ideal para suculentas. |
-
-> - **disponivel**: escreva `SIM` ou `NAO`
-> - **preco**: só números (ex: `35` ou `35.90`)
-> - **imagem_url**: pode ser link do Google Drive (o site converte automaticamente)
-
-**Publicando a planilha como CSV:**
-1. No Sheets, vá em **Arquivo → Compartilhar → Publicar na web**
-2. Selecione **Planilha inteira** e formato **Valores separados por vírgulas (.csv)**
-3. Clique em **Publicar** e copie a URL gerada
-
-### 3. Configure o site
-
-Abra o arquivo **`src/config.ts`** e preencha:
-
-```ts
-export const config = {
-  sheetsUrl: 'COLE_AQUI_A_URL_DO_SHEETS',   // URL do passo anterior
-  whatsappNumber: '5588999999999',           // Seu número (DDI + DDD + número)
-  nomeNegocio: 'Seu Nome',
-  tagline: 'Impressão 3D sob medida',
-  descricao: 'Sua descrição aqui.',
-}
-```
-
-### 4. Configure o nome do repositório no Vite
-
-No arquivo **`vite.config.ts`**, mude o `base` para o nome exato do seu repositório:
-
-```ts
-base: '/catalogo-3d/',   // ← mude para '/nome-do-seu-repositorio/'
-```
-
-### 5. Rode localmente para testar
-
-```bash
-npm run dev
-```
-
-Acesse `http://localhost:5173/catalogo-3d/` no navegador.
-
----
-
-## 📦 Deploy no GitHub Pages
-
-### Primeira vez:
-1. Crie um repositório no GitHub (pode ser público ou privado)
-2. Faça push do código:
-   ```bash
-   git remote add origin https://github.com/SEU_USUARIO/SEU_REPO.git
-   git add .
-   git commit -m "primeiro commit"
-   git push -u origin main
-   ```
-3. No GitHub, vá em **Settings → Pages**
-4. Em **Source**, selecione **GitHub Actions**
-5. O deploy será feito automaticamente! 🎉
-
-### Próximas atualizações:
-Qualquer `git push` para a branch `main` dispara um novo deploy automaticamente.
-
----
-
-## 🖼️ Dicas para imagens
-
-**Google Drive (recomendado):**
-1. Faça upload da foto do produto no Drive
-2. Clique com o botão direito → **Compartilhar** → **Qualquer pessoa com o link**
-3. Copie o link de compartilhamento e cole na planilha
-4. O site converte automaticamente para link direto
-
-**Outras opções:**
-- Imgur (gratuito, sem login)
-- Qualquer URL pública de imagem
-
----
-
-## 🛠️ Tecnologias usadas
-
-- **React 18** + **TypeScript**
-- **Vite** (build tool moderna)
-- **Tailwind CSS** (estilização)
-- **Google Sheets** como banco de dados / CMS
-- **GitHub Actions** para deploy automático
-- **GitHub Pages** para hospedagem gratuita
-#
+Para verificar o build local, execute npm run build e npm run preview. A base esperada é /catalogo-3d/.

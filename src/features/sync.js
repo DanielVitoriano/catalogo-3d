@@ -5,10 +5,13 @@ import { renderAdminProductsTable } from "./inventory.js";
 import { renderSalesTable } from "./sales.js";
 import { loadCatalog, saveChange } from '../repository';
 
+let revision = 0;
 export async function syncFromGoogleSheet() {
+  const current = ++revision;
   setSyncStatus('loading', 'Sincronizando os dados...');
   try {
     const data = await loadCatalog();
+    if (current !== revision) return;
     if (data.status === 'success') {
       state.produtos = data.produtos || [];
       if (Array.isArray(data.tipos)) state.tipos = data.tipos;
@@ -21,26 +24,27 @@ export async function syncFromGoogleSheet() {
       renderSalesTable();
       setSyncStatus('connected', `Conectado à fonte de dados (${state.produtos.length} produtos | ${state.vendas.length} vendas)`);
     } else {
-      throw new Error(data.message || 'Erro retornado pelo Apps Script');
+      throw new Error(data.message || 'Falha ao carregar o catálogo');
     }
   } catch (err) {
+    if (current !== revision) return;
     console.error(err);
     setSyncStatus('error', `Erro: ${err.message}`);
   }
 }
 
 export async function postToSheet(payload) {
-  setSyncStatus('loading', 'Salvando na planilha do Google Drive...');
+  setSyncStatus('loading', 'Salvando os dados...');
   try {
     const res = await saveChange(payload);
     if (res.status === 'success') {
-      setSyncStatus('connected', 'Dados salvos na planilha com sucesso!');
+      setSyncStatus('connected', 'Dados salvos com sucesso!');
       return res;
     }
     throw new Error(res.message || 'Falha ao salvar');
   } catch (err) {
     setSyncStatus('error', `Erro ao gravar: ${err.message}`);
-    alert('Erro ao comunicar com a planilha: ' + err.message);
+    alert('Erro ao comunicar com a fonte de dados: ' + err.message);
     return null;
   }
 }

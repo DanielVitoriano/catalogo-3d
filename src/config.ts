@@ -1,12 +1,6 @@
-// ============================================================
-// ⚙️  CONFIGURAÇÕES DO CATÁLOGO — edite apenas este arquivo!
-// ============================================================
-
 export const config = {
-  // 1️⃣  URL da sua planilha Google Sheets publicada como CSV
-  //     Veja o README.md para saber como gerar essa URL
-  sheetsUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRmgypADH6C859ziGuYJqM8D48W02a4wKDEZooRlHk823WK7cN-kffOP2uLhqEPUqhcRBfdkMNBJ-qs/pub?output=csv',
-
+  dataApi: (import.meta.env.VITE_NEON_DATA_API_URL || '').replace(/\/+$/, ''),
+  apiUrl: import.meta.env.VITE_PDV_API_URL || (import.meta.env.DEV ? '/api/catalogo' : ''),
   // 2️⃣  Seu @ do Instagram (só o nome, sem o @)
   //     Exemplo: 'cascavel3dmaker'
   instagramUser: 'cascavel3dmaker',

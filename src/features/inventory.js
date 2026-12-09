@@ -140,7 +140,7 @@ export async function saveProductForm(e) {
   const res = await postToSheet({ action: 'save_product', product });
 
   btn.disabled = false;
-  btn.textContent = 'Salvar na Planilha';
+  btn.textContent = 'Salvar';
 
   if (res) {
     if (Array.isArray(res.tipos) && res.tipos.length) state.tipos = res.tipos;
@@ -151,7 +151,7 @@ export async function saveProductForm(e) {
 }
 
 export async function deleteProduct(id, nome) {
-  if (!confirm(`Tem certeza que deseja excluir "${nome}" da planilha?`)) return;
+  if (!confirm(`Tem certeza que deseja excluir "${nome}"?`)) return;
   const res = await postToSheet({ action: 'delete_product', id });
   if (res) syncFromGoogleSheet();
 }

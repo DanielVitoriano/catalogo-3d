@@ -1,20 +1,5 @@
 import { config } from '../config';
 
-export function readSessionFlag(key) {
-  try {
-    return sessionStorage.getItem(key) === 'true';
-  } catch (e) {
-    return false;
-  }
-}
-
-export function writeSessionFlag(key, value) {
-  try {
-    if (value) sessionStorage.setItem(key, 'true');
-    else sessionStorage.removeItem(key);
-  } catch (e) {}
-}
-
 export function parseNumberBR(val) {
   if (typeof val === 'number') return isNaN(val) ? 0 : val;
   if (val === undefined || val === null || val === '') return 0;
@@ -32,7 +17,7 @@ export function formatBRL(value) {
 }
 
 export const state = {
-  isAdmin: config.source !== 'csv' && readSessionFlag('catalogo3d_admin'),
+  isAdmin: false,
   pdvExpanded: false,
   selectedTipo: 'Todos',
   selectedTema: 'Todos',

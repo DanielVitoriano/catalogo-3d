@@ -1,7 +1,10 @@
-import { writeSessionFlag, state, escapeHtmlAttr } from "./common.js";
+import { state, escapeHtmlAttr } from "./common.js";
 import { renderCatalog } from "./catalog.js";
 import { renderAdminProductsTable } from "./inventory.js";
 import { renderSalesTable } from "./sales.js";
+import { logout } from '../apiSession';
+import { syncFromGoogleSheet } from './sync';
+import { clearCart } from './cart';
 import { config } from '../config';
 
 export function setSyncStatus(type, text) {
@@ -15,27 +18,30 @@ export function setSyncStatus(type, text) {
   );
 }
 
-export function toggleAdminMode() {
-  if (state.isAdmin) {
-    state.isAdmin = false;
-    state.pdvExpanded = false;
-    writeSessionFlag('catalogo3d_admin', false);
-    switchTab('catalogo');
-    updateAdminUI();
-  } else {
-    if (config.source === 'csv') return alert('O CSV permite apenas consulta. Configure o Apps Script ou a API para administrar.');
-    const pin = prompt('Digite o PIN');
-    if (pin === config.adminPin) {
-      state.isAdmin = true;
-      state.pdvExpanded = false;
-      writeSessionFlag('catalogo3d_admin', true);
-      updateAdminUI();
-      renderAdminProductsTable();
-      renderSalesTable();
-    } else if (pin !== null) {
-      alert('PIN incorreto.');
-    }
+export function enterApiMode() {
+  state.isAdmin = true;
+  updateAdminUI();
+  syncFromGoogleSheet();
+}
+
+export function leaveApiMode() {
+  state.isAdmin = false;
+  state.pdvExpanded = false;
+  state.vendas = [];
+  clearCart();
+  renderSalesTable();
+  switchTab('catalogo');
+  updateAdminUI();
+  for (const id of ['modal-product-form', 'modal-categories', 'modal-details']) {
+    document.getElementById(id).classList.add('hidden');
   }
+  syncFromGoogleSheet();
+}
+
+export async function toggleAdminMode() {
+  if (!config.apiUrl) return;
+  if (!state.isAdmin) return document.getElementById('api-login').showModal();
+  try { await logout(); } catch (err) { alert(err.message); }
 }
 
 export function expandFloatingPDV() {

@@ -3,6 +3,8 @@ import { minimizeFloatingPDV } from "./navigation.js";
 import { getProductTitle } from "./catalog.js";
 import { syncFromGoogleSheet, postToSheet } from "./sync.js";
 
+let pendingSale;
+
 export function addToCart(id) {
   const prod = state.produtos.find(p => String(p.id) === String(id));
   if (!prod) return;
@@ -26,6 +28,7 @@ export function updateCartQty(id, delta) {
 }
 
 export function clearCart() {
+  pendingSale = undefined;
   state.cart = [];
   document.getElementById('cart-discount').value = 0;
   document.getElementById('cart-obs').value = '';
@@ -65,7 +68,7 @@ export function renderCart() {
 export function getDiscountCalculation(subtotal) {
   let rawPercent = parseNumberBR(document.getElementById('cart-discount')?.value || 0);
   rawPercent = Math.min(100, Math.max(0, rawPercent));
-  const discountAmount = subtotal * (rawPercent / 100);
+  const discountAmount = Math.round(Math.round(subtotal * 100) * rawPercent / 100) / 100;
   const total = Math.max(0, subtotal - discountAmount);
   return { discountAmount, total };
 }
@@ -94,7 +97,7 @@ export async function finalizeSale() {
   btn.disabled = true;
   btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Registrando...`;
 
-  const res = await postToSheet({
+  const payload = {
     action: 'register_sale',
     sale: {
       itens: state.cart,
@@ -104,13 +107,21 @@ export async function finalizeSale() {
       pagamento,
       observacoes
     }
-  });
+  };
+  {
+    const signature = JSON.stringify(payload);
+    if (pendingSale?.signature !== signature) {
+      pendingSale = { signature, id: crypto.randomUUID() };
+    }
+    payload.request_id = pendingSale.id;
+  }
+  const res = await postToSheet(payload);
 
   btn.disabled = false;
-  btn.innerHTML = `<i class="fa-solid fa-check-circle"></i> Registrar Venda na Planilha`;
+  btn.innerHTML = `<i class="fa-solid fa-check-circle"></i> Registrar venda`;
 
   if (res) {
-    alert(`Venda ${res.id_venda} registrada com sucesso na planilha!`);
+    alert(`Venda ${res.id_venda} registrada com sucesso!`);
     clearCart();
     minimizeFloatingPDV();
     syncFromGoogleSheet();

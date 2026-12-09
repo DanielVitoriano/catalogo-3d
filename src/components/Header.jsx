@@ -1,3 +1,4 @@
+import { config } from '../config';
 import { INSTAGRAM_DM_URL } from "../features/common.js";
 import { toggleAdminMode, switchTab } from "../features/navigation.js";
 import { syncFromGoogleSheet } from "../features/sync.js";
@@ -56,7 +57,7 @@ export function Header() {
             <span className="hidden sm:inline">Instagram</span>
           </a>
 
-          <button id="btn-toggle-admin" onClick={() => toggleAdminMode()} className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center gap-2 transition">
+          <button style={config.apiUrl ? undefined : { display: 'none' }} id="btn-toggle-admin" onClick={() => toggleAdminMode()} className="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 flex items-center gap-2 transition">
             <i id="admin-lock-icon" className="fa-solid fa-lock text-slate-500"></i>
             <span id="admin-btn-text">Modo Feira (PDV)</span>
           </button>

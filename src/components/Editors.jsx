@@ -72,7 +72,7 @@ export function Editors() {
           <div className="pt-3 border-t border-slate-200 flex justify-end gap-2">
             <button type="button" onClick={() => closeModal('modal-product-form')} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600">Cancelar</button>
             <button type="submit" id="btn-save-product" className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
-              Salvar na Planilha
+              Salvar
             </button>
           </div>
         </form>
@@ -107,7 +107,7 @@ export function Editors() {
         <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
           <span className="text-[11px] text-slate-500">Substitui a lista na aba <b>configuracoes</b> da planilha</span>
           <button onClick={() => saveCategoriesToSheet()} className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-            Salvar Listas na Planilha
+            Salvar Listas
           </button>
         </div>
       </div>

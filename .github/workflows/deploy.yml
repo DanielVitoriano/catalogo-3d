@@ -30,10 +30,9 @@ jobs:
 
       - name: Build
         env:
-          VITE_NEON_DATA_API_URL: ${{ vars.VITE_NEON_DATA_API_URL }}
           VITE_PDV_API_URL: ${{ vars.VITE_PDV_API_URL }}
         run: |
-          test -n "$VITE_NEON_DATA_API_URL" || { echo "Configure VITE_NEON_DATA_API_URL nas variáveis do repositório"; exit 1; }
+          test -n "$VITE_PDV_API_URL" || { echo "Configure VITE_PDV_API_URL nas variáveis do repositório"; exit 1; }
           npm run build
 
       - name: Setup Pages

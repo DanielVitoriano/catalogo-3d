@@ -1,3 +1,4 @@
+import { hasSession } from '../apiSession';
 import { config } from '../config';
 
 export function parseNumberBR(val) {
@@ -17,7 +18,7 @@ export function formatBRL(value) {
 }
 
 export const state = {
-  isAdmin: false,
+  isAdmin: hasSession(),
   pdvExpanded: false,
   selectedTipo: 'Todos',
   selectedTema: 'Todos',

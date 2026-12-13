@@ -1,4 +1,4 @@
-import { onAvailabilityFilterChange, scrollFilterTrack, resetFilters, renderCatalog } from "../features/catalog.js";
+import { loadMoreProducts, onAvailabilityFilterChange, scrollFilterTrack, resetFilters, renderCatalog } from "../features/catalog.js";
 
 export function Catalog() {
   return (<>
@@ -82,6 +82,7 @@ export function Catalog() {
       </div>
 
       <div id="products-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+      <button id="catalog-more" hidden onClick={loadMoreProducts} className="w-full py-4 text-sm font-semibold text-indigo-600">Mostrar mais produtos</button>
     </section>
   </>);
 }

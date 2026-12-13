@@ -21,7 +21,7 @@ export function Cart() {
 
     <aside
       id="pdv-floating-panel"
-      className="admin-only hidden fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+      className="admin-only hidden fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-y-auto flex flex-col max-h-[82vh]"
     >
       <div className="bg-slate-900 text-white px-4 py-3.5 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -59,8 +59,12 @@ export function Cart() {
 
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <label htmlFor="cart-discount" className="text-xs text-slate-600">Desconto (%):</label>
-            <input type="number" id="cart-discount" min="0" max="100" step="1" defaultValue="0" onInput={() => updateCartTotals()} className="w-20 px-2.5 py-1 text-right text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+            <label htmlFor="cart-discount" className="text-xs text-slate-600">Desconto</label>
+            <select id="discount-unit" aria-label="Unidade do desconto" onChange={updateCartTotals} className="border rounded-lg bg-white p-1 text-xs font-semibold">
+              <option value="money">R$</option>
+              <option value="percent">%</option>
+            </select>
+            <input type="text" inputMode="decimal" id="cart-discount" placeholder="0" onInput={() => updateCartTotals()} className="w-20 px-2.5 py-1 text-right text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
           </div>
           <span id="cart-discount-value" className="text-xs font-bold text-rose-600">- R$ 0,00</span>
         </div>
@@ -68,7 +72,10 @@ export function Cart() {
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="block text-[11px] font-semibold text-slate-500 mb-1">Pagamento</label>
-            <select id="cart-payment" className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg">
+            <select id="cart-payment" onChange={() => {
+              document.getElementById('cash-received').value = '';
+              updateCartTotals();
+            }} className="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-lg">
               <option value="PIX">PIX</option>
               <option value="Dinheiro">Dinheiro</option>
               <option value="Cartão de Crédito">Crédito</option>
@@ -86,6 +93,16 @@ export function Cart() {
           <span id="cart-total" className="text-xl font-extrabold text-emerald-600">R$ 0,00</span>
         </div>
 
+        <div id="cash-fields" hidden>
+          <div className="grid grid-cols-2 gap-2 items-end">
+            <label className="text-xs font-semibold text-slate-600">Recebido (R$)
+              <input id="cash-received" inputMode="decimal" placeholder="Valor exato" onInput={updateCartTotals}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base" />
+            </label>
+            <output id="cash-change" className="text-right font-bold text-sm pb-2" />
+          </div>
+        </div>
+        <p id="cart-error" role="alert" hidden className="text-xs text-rose-700"></p>
         <button id="btn-finish-sale" onClick={() => finalizeSale()} className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-200 flex items-center justify-center gap-2 transition">
           <i className="fa-solid fa-check-circle"></i> Registrar Venda
         </button>

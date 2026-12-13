@@ -116,7 +116,37 @@ export function getProductTitle(p) {
   return String(p.descricao || p.nome || p.id || 'Produto 3D').trim();
 }
 
-export function renderCatalog() {
+const batchSize = 12;
+let results = [];
+let shown = 0;
+let observer;
+
+export function loadMoreProducts() {
+  appendProducts(batchSize);
+}
+
+function appendProducts(size) {
+  const more = document.getElementById('catalog-more');
+  observer?.disconnect();
+  const batch = results.slice(shown, shown + size);
+  document.getElementById('products-grid').insertAdjacentHTML('beforeend', batch.map(productCard).join(''));
+  shown += batch.length;
+  more.hidden = shown >= results.length;
+  if (!more.hidden && window.IntersectionObserver) {
+    observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) loadMoreProducts();
+    }, { rootMargin: '400px' });
+    observer.observe(more);
+  }
+}
+
+export function renderCatalog(keepPosition = false) {
+  observer?.disconnect();
+  const count = document.getElementById('catalog-count');
+  if (state.catalogStatus !== 'ready') {
+    count.textContent = state.catalogStatus === 'loading' ? 'Carregando catálogo…' : 'Falha ao carregar o catálogo. Tente sincronizar novamente.';
+    return;
+  }
   const query = document.getElementById('search-input').value.toLowerCase().trim();
   const onlyAvailable = document.getElementById('filter-available').checked;
 
@@ -131,9 +161,13 @@ export function renderCatalog() {
     return true;
   });
 
-  document.getElementById('catalog-count').textContent = `${filtered.length} ${filtered.length === 1 ? 'peça encontrada' : 'peças encontradas'}`;
+  count.textContent = `${filtered.length} ${filtered.length === 1 ? 'peça encontrada' : 'peças encontradas'}`;
 
   const grid = document.getElementById('products-grid');
+  results = filtered;
+  const previousCount = keepPosition ? shown : 0;
+  shown = 0;
+  document.getElementById('catalog-more').hidden = true;
   if (filtered.length === 0) {
     grid.innerHTML = `
       <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-12 text-center">
@@ -145,48 +179,52 @@ export function renderCatalog() {
     return;
   }
 
-  grid.innerHTML = filtered.map(p => {
-    const tituloCard = getProductTitle(p);
-    const precoNum = parseNumberBR(p.preco);
-    const imgUrl = p.imagem_url || 'https://placehold.co/600x450/e2e8f0/64748b?text=Impressao+3D';
+  // A sincronização após uma venda mantém os lotes já abertos.
+  grid.replaceChildren();
+  appendProducts(Math.max(batchSize, previousCount));
+}
 
-    return `
-      <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col card-hover">
-        <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer group" data-action="openDetailsModal" data-arg0="${escapeHtmlAttr(p.id)}">
-          <img src="${escapeHtmlAttr(imgUrl)}" alt="${escapeHtmlAttr(tituloCard)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-          <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-600/90 text-white backdrop-blur-sm">${escapeHtmlAttr(p.tipo)}</span>
-            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-600/90 text-white backdrop-blur-sm">${escapeHtmlAttr(p.tema)}</span>
-            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-600/90 text-white backdrop-blur-sm">${escapeHtmlAttr(p.material)}</span>
-          </div>
-          ${!p.disponivel ? `<span class="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-600 text-white">Sob Encomenda</span>` : ''}
+function productCard(p) {
+  const tituloCard = getProductTitle(p);
+  const precoNum = parseNumberBR(p.preco);
+  const imgUrl = p.imagem_url || 'https://placehold.co/600x450/e2e8f0/64748b?text=Impressao+3D';
+
+  return `
+    <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col card-hover">
+      <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer group" data-action="openDetailsModal" data-arg0="${escapeHtmlAttr(p.id)}">
+        <img loading="lazy" decoding="async" src="${escapeHtmlAttr(imgUrl)}" alt="${escapeHtmlAttr(tituloCard)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+        <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+          <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-600/90 text-white backdrop-blur-sm">${escapeHtmlAttr(p.tipo)}</span>
+          <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-600/90 text-white backdrop-blur-sm">${escapeHtmlAttr(p.tema)}</span>
+          <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-600/90 text-white backdrop-blur-sm">${escapeHtmlAttr(p.material)}</span>
         </div>
+        ${!p.disponivel ? `<span class="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-600 text-white">Sob Encomenda</span>` : ''}
+      </div>
 
-        <div class="p-4 flex-1 flex flex-col">
-          <h3 data-action="openDetailsModal" data-arg0="${escapeHtmlAttr(p.id)}" class="font-bold text-sm text-slate-900 hover:text-indigo-600 cursor-pointer leading-snug flex-1">
-            ${escapeHtmlAttr(tituloCard)}
-          </h3>
+      <div class="p-4 flex-1 flex flex-col">
+        <h3 data-action="openDetailsModal" data-arg0="${escapeHtmlAttr(p.id)}" class="font-bold text-sm text-slate-900 hover:text-indigo-600 cursor-pointer leading-snug flex-1">
+          ${escapeHtmlAttr(tituloCard)}
+        </h3>
 
-          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-            <div>
-              <span class="block text-[10px] text-slate-400 font-semibold uppercase">Valor</span>
-              <span class="text-base font-extrabold text-slate-900">${formatBRL(precoNum)}</span>
-            </div>
-
-            ${state.isAdmin ? `
-              <button data-action="addToCart" data-arg0="${escapeHtmlAttr(p.id)}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-cart-plus"></i> Vender
-              </button>
-            ` : `
-              <a href="${INSTAGRAM_DM_URL}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 hover:opacity-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
-                <i class="fa-brands fa-instagram text-sm"></i> Faça seu pedido
-              </a>
-            `}
+        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+          <div>
+            <span class="block text-[10px] text-slate-400 font-semibold uppercase">Valor</span>
+            <span class="text-base font-extrabold text-slate-900">${formatBRL(precoNum)}</span>
           </div>
+
+          ${state.isAdmin ? `
+            <button data-action="addToCart" data-arg0="${escapeHtmlAttr(p.id)}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-cart-plus"></i> Vender
+            </button>
+          ` : `
+            <a href="${INSTAGRAM_DM_URL}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 hover:opacity-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+              <i class="fa-brands fa-instagram text-sm"></i> Faça seu pedido
+            </a>
+          `}
         </div>
-      </article>
-    `;
-  }).join('');
+      </div>
+    </article>
+  `;
 }
 
 export function openDetailsModal(id) {

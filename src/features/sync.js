@@ -8,19 +8,24 @@ import { loadCatalog, saveChange } from '../repository';
 let revision = 0;
 export async function syncFromGoogleSheet() {
   const current = ++revision;
+  if (state.catalogStatus === 'error') {
+    state.catalogStatus = 'loading';
+    renderCatalog();
+  }
   setSyncStatus('loading', 'Sincronizando os dados...');
   try {
     const data = await loadCatalog();
     if (current !== revision) return;
     if (data.status === 'success') {
+      state.catalogStatus = 'ready';
       state.produtos = data.produtos || [];
       if (Array.isArray(data.tipos)) state.tipos = data.tipos;
       if (Array.isArray(data.temas)) state.temas = data.temas;
       state.vendas = Array.isArray(data.vendas) ? data.vendas : [];
 
       renderFilters();
-      renderCatalog();
-      renderAdminProductsTable();
+      renderCatalog(true);
+      if (!document.getElementById('view-estoque').classList.contains('hidden')) renderAdminProductsTable();
       renderSalesTable();
       setSyncStatus('connected', `Conectado à fonte de dados (${state.produtos.length} produtos | ${state.vendas.length} vendas)`);
     } else {
@@ -28,6 +33,10 @@ export async function syncFromGoogleSheet() {
     }
   } catch (err) {
     if (current !== revision) return;
+    if (state.catalogStatus !== 'ready') {
+      state.catalogStatus = 'error';
+      renderCatalog();
+    }
     console.error(err);
     setSyncStatus('error', `Erro: ${err.message}`);
   }

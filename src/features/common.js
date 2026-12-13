@@ -24,6 +24,7 @@ export const state = {
   selectedTema: 'Todos',
   tipos: ['Chaveiro', 'Action Figure', 'Decoração', 'Utilidade', 'Suporte'],
   temas: ['One Piece', 'Naruto', 'Marvel', 'Pokémon', 'Games', 'Minimalista', 'Geral'],
+  catalogStatus: 'loading',
   produtos: [],
   vendas: [],
   cart: []

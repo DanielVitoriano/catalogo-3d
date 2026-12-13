@@ -4,6 +4,7 @@ import { getProductTitle } from "./catalog.js";
 import { syncFromGoogleSheet, postToSheet } from "./sync.js";
 
 let pendingSale;
+let saving = false;
 
 export function addToCart(id) {
   const prod = state.produtos.find(p => String(p.id) === String(id));
@@ -30,7 +31,8 @@ export function updateCartQty(id, delta) {
 export function clearCart() {
   pendingSale = undefined;
   state.cart = [];
-  document.getElementById('cart-discount').value = 0;
+  document.getElementById('cart-discount').value = '';
+  document.getElementById('cash-received').value = '';
   document.getElementById('cart-obs').value = '';
   renderCart();
 }
@@ -65,21 +67,47 @@ export function renderCart() {
   updateCartTotals();
 }
 
-export function getDiscountCalculation(subtotal) {
-  let rawPercent = parseNumberBR(document.getElementById('cart-discount')?.value || 0);
-  rawPercent = Math.min(100, Math.max(0, rawPercent));
-  const discountAmount = Math.round(Math.round(subtotal * 100) * rawPercent / 100) / 100;
-  const total = Math.max(0, subtotal - discountAmount);
-  return { discountAmount, total };
+function readAmount(id) {
+  const value = document.getElementById(id).value.trim();
+  if (!value) return 0;
+  if (!/^\d+([.,]\d{0,2})?$/.test(value)) return NaN;
+  return Math.round(parseNumberBR(value) * 100);
 }
 
 export function updateCartTotals() {
-  const subtotal = state.cart.reduce((sum, i) => sum + (i.preco * i.qtd), 0);
-  const { discountAmount, total } = getDiscountCalculation(subtotal);
+  const cents = state.cart.reduce((sum, item) => sum + Math.round(item.preco * 100) * item.qtd, 0);
+  const subtotal = cents / 100;
+  const discount = readAmount('cart-discount');
+  const percent = document.getElementById('discount-unit').value === 'percent';
+  const cash = document.getElementById('cart-payment').value === 'Dinheiro';
+  let error = '';
+  if (!Number.isSafeInteger(discount)) error = 'Informe um desconto válido com até duas casas decimais.';
+  else if (percent && discount > 10000) error = 'O desconto máximo é 100%.';
+  else if (!percent && discount > cents) error = 'O desconto não pode ultrapassar o subtotal.';
 
+  const deducted = error ? 0 : percent ? Math.round(cents * discount / 10000) : discount;
+  const discountAmount = deducted / 100;
+  const due = cents - deducted;
+  const total = due / 100;
+  document.getElementById('cash-fields').hidden = !cash;
+  let change = 0;
+  if (cash) {
+    const received = document.getElementById('cash-received').value.trim() ? readAmount('cash-received') : due;
+    const output = document.getElementById('cash-change');
+    if (!Number.isSafeInteger(received)) error ||= 'Informe um valor recebido válido.';
+    change = (received - due) / 100;
+    output.textContent = error ? '' : change < 0 ? 'Faltam ' + formatBRL(-change) : 'Troco ' + formatBRL(change);
+    output.classList.toggle('text-rose-700', change < 0);
+    if (change < 0) error ||= 'O valor recebido é insuficiente.';
+  }
+  const message = document.getElementById('cart-error');
+  message.textContent = error;
+  message.hidden = !error;
+  document.getElementById('btn-finish-sale').disabled = Boolean(error) || saving;
   document.getElementById('cart-subtotal').textContent = formatBRL(subtotal);
   document.getElementById('cart-discount-value').textContent = `- ${formatBRL(discountAmount)}`;
   document.getElementById('cart-total').textContent = formatBRL(total);
+  return { subtotal, discountAmount, total, change, error };
 }
 
 export async function finalizeSale() {
@@ -88,8 +116,9 @@ export async function finalizeSale() {
     return;
   }
 
-  const subtotal = state.cart.reduce((sum, i) => sum + (i.preco * i.qtd), 0);
-  const { discountAmount, total } = getDiscountCalculation(subtotal);
+  const { subtotal, discountAmount, total, change, error } = updateCartTotals();
+  if (error || saving) return;
+  saving = true;
   const pagamento = document.getElementById('cart-payment').value;
   const observacoes = document.getElementById('cart-obs').value.trim();
 
@@ -117,11 +146,13 @@ export async function finalizeSale() {
   }
   const res = await postToSheet(payload);
 
-  btn.disabled = false;
+  saving = false;
+  updateCartTotals();
   btn.innerHTML = `<i class="fa-solid fa-check-circle"></i> Registrar venda`;
 
   if (res) {
-    alert(`Venda ${res.id_venda} registrada com sucesso!`);
+    const receipt = pagamento === 'Dinheiro' ? '\nTroco de ' + formatBRL(change) : '';
+    alert(`Venda ${res.id_venda} registrada com sucesso!${receipt}`);
     clearCart();
     minimizeFloatingPDV();
     syncFromGoogleSheet();

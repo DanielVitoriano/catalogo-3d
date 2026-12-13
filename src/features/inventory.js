@@ -2,9 +2,28 @@ import { parseNumberBR, formatBRL, state, escapeHtmlAttr, closeModal } from "./c
 import { renderFilters, getProductTitle } from "./catalog.js";
 import { syncFromGoogleSheet, postToSheet } from "./sync.js";
 
+function categoryFilter(field, label) {
+  const select = document.getElementById('inventory-' + field);
+  const selected = select.value;
+  const values = new Set(state.produtos.map(product => product[field]).filter(Boolean));
+  select.replaceChildren(new Option(label, ''), ...Array.from(values).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(value => new Option(value, value)));
+  if (values.has(selected)) select.value = selected;
+  return select.value;
+}
+
 export function renderAdminProductsTable() {
+  const tipo = categoryFilter('tipo', 'Todos os tipos');
+  const tema = categoryFilter('tema', 'Todos os temas');
+  const status = document.getElementById('inventory-status').value;
+  const query = document.getElementById('inventory-search').value.trim().toLowerCase();
+  const products = state.produtos.filter(p => {
+    if (tipo && p.tipo !== tipo) return false;
+    if (tema && p.tema !== tema) return false;
+    if (status && Boolean(p.disponivel) !== (status === 'yes')) return false;
+    return [p.nome, p.id, p.descricao, p.material, p.tipo, p.tema].join(' ').toLowerCase().includes(query);
+  });
   const tbody = document.getElementById('admin-products-table');
-  tbody.innerHTML = state.produtos.map(p => {
+  tbody.innerHTML = products.map(p => {
     const tituloCard = getProductTitle(p);
     return `
       <tr class="hover:bg-slate-50">
@@ -33,7 +52,7 @@ export function renderAdminProductsTable() {
         </td>
       </tr>
     `;
-  }).join('');
+  }).join('') || '<tr><td colspan="6" class="p-4 text-center">Nenhum produto encontrado.</td></tr>';
 }
 
 export function refreshProductCategorySelects(selectedTipo = null, selectedTema = null) {

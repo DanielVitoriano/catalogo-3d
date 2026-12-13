@@ -1,3 +1,4 @@
+import { showPix } from './pix.js';
 import { parseNumberBR, formatBRL, state, escapeHtmlAttr } from "./common.js";
 import { minimizeFloatingPDV } from "./navigation.js";
 import { getProductTitle } from "./catalog.js";
@@ -103,14 +104,19 @@ export function updateCartTotals() {
   const message = document.getElementById('cart-error');
   message.textContent = error;
   message.hidden = !error;
-  document.getElementById('btn-finish-sale').disabled = Boolean(error) || saving;
+  const finish = document.getElementById('btn-finish-sale');
+  const pix = document.getElementById('cart-payment').value === 'PIX' && total > 0;
+  finish.disabled = Boolean(error) || saving;
+  if (!saving) finish.textContent = pix ? 'Gerar QR Code Pix' : 'Registrar venda';
+  const dialog = document.getElementById('pix-dialog');
+  if (dialog.open && (!pix || error || dialog.dataset.amount !== String(total))) dialog.close();
   document.getElementById('cart-subtotal').textContent = formatBRL(subtotal);
   document.getElementById('cart-discount-value').textContent = `- ${formatBRL(discountAmount)}`;
   document.getElementById('cart-total').textContent = formatBRL(total);
   return { subtotal, discountAmount, total, change, error };
 }
 
-export async function finalizeSale() {
+export async function finalizeSale(confirmed = false) {
   if (state.cart.length === 0) {
     alert('Adicione pelo menos um produto ao carrinho.');
     return;
@@ -118,8 +124,15 @@ export async function finalizeSale() {
 
   const { subtotal, discountAmount, total, change, error } = updateCartTotals();
   if (error || saving) return;
-  saving = true;
   const pagamento = document.getElementById('cart-payment').value;
+  const dialog = document.getElementById('pix-dialog');
+  if (confirmed && !dialog.open) return;
+  if (pagamento === 'PIX' && total > 0 && !confirmed) {
+    showPix(total);
+    return;
+  }
+  dialog.close();
+  saving = true;
   const observacoes = document.getElementById('cart-obs').value.trim();
 
   const btn = document.getElementById('btn-finish-sale');
@@ -148,7 +161,7 @@ export async function finalizeSale() {
 
   saving = false;
   updateCartTotals();
-  btn.innerHTML = `<i class="fa-solid fa-check-circle"></i> Registrar venda`;
+
 
   if (res) {
     const receipt = pagamento === 'Dinheiro' ? '\nTroco de ' + formatBRL(change) : '';

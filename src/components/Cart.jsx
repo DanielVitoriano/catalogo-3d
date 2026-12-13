@@ -1,6 +1,19 @@
 import { expandFloatingPDV, minimizeFloatingPDV } from "../features/navigation.js";
 import { clearCart, updateCartTotals, finalizeSale } from "../features/cart.js";
 
+async function copyPix() {
+  const code = document.getElementById('pix-code');
+  const status = document.getElementById('pix-status');
+  try {
+    await navigator.clipboard.writeText(code.value);
+    status.textContent = 'Código copiado.';
+  } catch {
+    code.hidden = false;
+    code.select();
+    status.textContent = 'Copie o código selecionado.';
+  }
+}
+
 export function Cart() {
   return (<>
     <button
@@ -108,5 +121,16 @@ export function Cart() {
         </button>
       </div>
     </aside>
+    <dialog id="pix-dialog" aria-labelledby="pix-title" className="m-auto w-[92vw] max-w-sm rounded-2xl p-5 text-center backdrop:bg-slate-900/60">
+      <h2 id="pix-title" className="font-bold text-slate-700">Pagamento via Pix</h2>
+      <p id="pix-total" className="text-3xl font-bold text-emerald-700 mt-1"></p>
+      <img id="pix-image" alt="QR Code Pix da venda" className="mx-auto w-full max-h-[45dvh] object-contain [image-rendering:pixelated]" />
+      <button onClick={copyPix} className="text-sm font-semibold text-indigo-700 py-2">Copiar código Pix</button>
+      <textarea id="pix-code" aria-label="Pix Copia e Cola" readOnly hidden className="w-full text-xs border rounded p-2" />
+      <p id="pix-status" role="status" className="text-xs text-indigo-700"></p>
+      <p className="my-3 text-sm text-slate-600">Confira o crédito no Inter antes de registrar a venda.</p>
+      <button onClick={() => finalizeSale(true)} className="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm">Recebi o Pix · Registrar venda</button>
+      <button onClick={() => document.getElementById('pix-dialog').close()} className="mt-2 py-2 text-sm text-slate-600">Voltar ao carrinho</button>
+    </dialog>
   </>);
 }

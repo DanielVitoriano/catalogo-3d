@@ -18,6 +18,7 @@ export async function syncFromGoogleSheet() {
     if (current !== revision) return;
     if (data.status === 'success') {
       state.catalogStatus = 'ready';
+      document.getElementById('add-custom').hidden = !data.aceita_avulsos;
       state.produtos = data.produtos || [];
       if (Array.isArray(data.tipos)) state.tipos = data.tipos;
       if (Array.isArray(data.temas)) state.temas = data.temas;

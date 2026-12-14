@@ -7,6 +7,33 @@ import { syncFromGoogleSheet, postToSheet } from "./sync.js";
 let pendingSale;
 let saving = false;
 
+export function previewCustomItem() {
+  const descricao = document.getElementById('custom-description').value.trim();
+  const qtd = document.getElementById('custom-qty').valueAsNumber;
+  const cents = readAmount('custom-price');
+  const valid = Number.isInteger(qtd) && qtd >= 1 && qtd <= 10000 &&
+    Number.isSafeInteger(cents) && cents > 0 && cents * qtd <= 1e14;
+  document.getElementById('custom-total').textContent = valid ? formatBRL(cents * qtd / 100) : '—';
+  document.getElementById('custom-submit').disabled = !descricao || !valid;
+  return valid && descricao ? { descricao, qtd, preco: cents / 100, origem: 'avulso' } : null;
+}
+
+export function openCustomItem() {
+  const dialog = document.getElementById('custom-dialog');
+  dialog.querySelector('form').reset();
+  previewCustomItem();
+  dialog.showModal();
+}
+
+export function submitCustomItem(event) {
+  event.preventDefault();
+  const item = previewCustomItem();
+  if (!item || saving || !state.isAdmin) return;
+  state.cart.push({ ...item, id: 'avulso:' + crypto.randomUUID() });
+  document.getElementById('custom-dialog').close();
+  renderCart();
+}
+
 export function addToCart(id) {
   const prod = state.produtos.find(p => String(p.id) === String(id));
   if (!prod) return;
@@ -24,12 +51,14 @@ export function addToCart(id) {
 export function updateCartQty(id, delta) {
   const idx = state.cart.findIndex(c => String(c.id) === String(id));
   if (idx === -1) return;
+  if (state.cart[idx].qtd + delta > 10000) return;
   state.cart[idx].qtd += delta;
   if (state.cart[idx].qtd <= 0) state.cart.splice(idx, 1);
   renderCart();
 }
 
 export function clearCart() {
+  document.getElementById('custom-dialog').close();
   pendingSale = undefined;
   state.cart = [];
   document.getElementById('cart-discount').value = '';
@@ -45,7 +74,7 @@ export function renderCart() {
 
   const container = document.getElementById('cart-items-container');
   if (state.cart.length === 0) {
-    container.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">Clique em "+ Vender" nos produtos para montar o pedido.</p>`;
+    container.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">Adicione itens ao pedido.</p>`;
     updateCartTotals();
     return;
   }
@@ -54,7 +83,7 @@ export function renderCart() {
     <div class="py-2.5 flex items-center justify-between gap-2">
       <div class="flex-1 min-w-0">
         <p class="text-xs font-bold text-slate-800 truncate">${escapeHtmlAttr(item.descricao || item.nome)}</p>
-        <p class="text-[11px] text-slate-500">${formatBRL(item.preco)} un.</p>
+        <p class="text-[11px] text-slate-500">${item.origem === 'avulso' ? 'Avulso · ' : ''}${formatBRL(item.preco)} un.</p>
       </div>
       <div class="flex items-center gap-1.5">
         <button data-action="updateCartQty" data-arg0="${escapeHtmlAttr(item.id)}" data-arg1="-1" class="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-xs font-bold">-</button>
@@ -142,7 +171,7 @@ export async function finalizeSale(confirmed = false) {
   const payload = {
     action: 'register_sale',
     sale: {
-      itens: state.cart,
+      itens: state.cart.map(item => item.origem === 'avulso' ? { ...item, id: null } : item),
       subtotal,
       desconto: discountAmount,
       total,

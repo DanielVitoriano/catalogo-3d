@@ -1,5 +1,5 @@
 import { expandFloatingPDV, minimizeFloatingPDV } from "../features/navigation.js";
-import { clearCart, updateCartTotals, finalizeSale } from "../features/cart.js";
+import { openCustomItem, previewCustomItem, submitCustomItem, clearCart, updateCartTotals, finalizeSale } from "../features/cart.js";
 
 async function copyPix() {
   const code = document.getElementById('pix-code');
@@ -60,8 +60,11 @@ export function Cart() {
         </div>
       </div>
 
+      <button id="add-custom" hidden onClick={openCustomItem} className="shrink-0 py-3 text-sm font-bold text-indigo-700 bg-indigo-50">
+        + Produto avulso
+      </button>
       <div id="cart-items-container" className="p-4 flex-1 overflow-y-auto divide-y divide-slate-100 min-h-[120px]">
-        <p className="text-center text-xs text-slate-400 py-6">Clique em "+ Vender" nos produtos para montar o pedido.</p>
+        <p className="text-center text-xs text-slate-400 py-6">Adicione itens ao pedido.</p>
       </div>
 
       <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-3 shrink-0">
@@ -121,6 +124,27 @@ export function Cart() {
         </button>
       </div>
     </aside>
+    <dialog id="custom-dialog" aria-labelledby="custom-title" className="m-auto w-[92vw] max-w-sm rounded-2xl p-5 backdrop:bg-slate-900/60">
+      <form onInput={previewCustomItem} onSubmit={submitCustomItem} className="space-y-4 text-sm text-slate-700">
+        <h2 id="custom-title" className="font-bold text-lg">Produto avulso</h2>
+        <label className="block">Descrição
+          <input id="custom-description" required maxLength={200} placeholder="Ex. Chaveiro personalizado" className="block w-full mt-1 border rounded-lg p-2 text-base" />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label>Quantidade
+            <input id="custom-qty" type="number" required min="1" max="10000" defaultValue="1" className="block w-full mt-1 border rounded-lg p-2 text-base" />
+          </label>
+          <label>Preço unitário (R$)
+            <input id="custom-price" inputMode="decimal" required placeholder="0,00" className="block w-full mt-1 border rounded-lg p-2 text-base" />
+          </label>
+        </div>
+        <div className="flex justify-between font-bold">Total do item <output id="custom-total" /></div>
+        <div className="flex justify-between items-center gap-2">
+          <button type="button" onClick={() => document.getElementById('custom-dialog').close()}>Cancelar</button>
+          <button id="custom-submit" className="bg-indigo-600 disabled:opacity-50 rounded-lg p-3 text-white font-bold">Adicionar ao carrinho</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="pix-dialog" aria-labelledby="pix-title" className="m-auto w-[92vw] max-w-sm rounded-2xl p-5 text-center backdrop:bg-slate-900/60">
       <h2 id="pix-title" className="font-bold text-slate-700">Pagamento via Pix</h2>
       <p id="pix-total" className="text-3xl font-bold text-emerald-700 mt-1"></p>

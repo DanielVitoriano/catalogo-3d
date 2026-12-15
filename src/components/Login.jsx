@@ -11,7 +11,7 @@ export function Login() {
     setBusy(true)
     setError('')
     try {
-      await login(form.username.value.trim(), form.password.value)
+      await login(form.elements.username.value.trim(), form.elements.password.value)
       form.closest('dialog').close()
       enterApiMode()
     } catch (err) {

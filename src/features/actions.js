@@ -1,6 +1,6 @@
 import { closeModal } from "./common.js";
 import { selectFilterFromBtn, resetFilters, openDetailsModal } from "./catalog.js";
-import { addToCart, updateCartQty } from "./cart.js";
+import { changePrice, addToCart, updateCartQty } from "./cart.js";
 import { openProductFormModal, deleteProduct, removeCategoryItem } from "./inventory.js";
 import { toggleSalesMonth, toggleSalesDay } from "./sales.js";
 export function handleAction(event) {
@@ -11,6 +11,7 @@ export function handleAction(event) {
     case 'selectFilterFromBtn': return selectFilterFromBtn(button);
     case 'resetFilters': return resetFilters();
     case 'openDetailsModal': return openDetailsModal(arg0);
+    case 'changePrice': return changePrice(arg0);
     case 'addToCart': return addToCart(arg0);
     case 'closeModal': return closeModal(arg0);
     case 'updateCartQty': return updateCartQty(arg0, Number(arg1));

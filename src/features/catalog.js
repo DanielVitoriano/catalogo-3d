@@ -206,13 +206,14 @@ function productCard(p) {
           ${escapeHtmlAttr(tituloCard)}
         </h3>
 
+        ${state.dealer ? '<p class="mt-2 text-xs font-semibold text-indigo-700">Repasse '+formatBRL(p.revenda)+' · '+p.estoque+' em estoque</p>' : ''}
         <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
           <div>
-            <span class="block text-[10px] text-slate-400 font-semibold uppercase">Valor</span>
+            <span class="block text-[10px] text-slate-400 font-semibold uppercase">${state.dealer ? 'Sugerido' : 'Valor'}</span>
             <span class="text-base font-extrabold text-slate-900">${formatBRL(precoNum)}</span>
           </div>
 
-          ${state.isAdmin ? `
+          ${state.ready ? `
             <button data-action="addToCart" data-arg0="${escapeHtmlAttr(p.id)}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
               <i class="fa-solid fa-cart-plus"></i> Vender
             </button>

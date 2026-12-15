@@ -48,7 +48,7 @@ function authUrl(action: string) {
 }
 
 export async function login(username: string, password: string) {
-  const data = await apiRequest(authUrl('login'), { username, password })
+  const data = await apiRequest(authUrl('login'), { username, password, consignacao: true })
   if (typeof data?.token !== 'string' || !data.token) throw new Error('Resposta de login inválida.')
   saveToken(data.token)
 }

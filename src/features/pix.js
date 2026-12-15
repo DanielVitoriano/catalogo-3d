@@ -1,5 +1,5 @@
 import qrcode from 'qrcode-generator';
-import { formatBRL } from './common.js';
+import { formatBRL, state } from './common.js';
 
 const pixKey = 'b53c402f-b8ca-446c-8bf9-bfedaeead527';
 
@@ -20,7 +20,8 @@ function checksum(payload) {
 }
 
 function pixPayload(total) {
-  const account = field('00', 'br.gov.bcb.pix') + field('01', pixKey);
+  const point = state.dealer;
+  const account = field('00', 'br.gov.bcb.pix') + field('01', point ? point.chave : pixKey);
   const payload = [
     field('00', '01'),
     field('26', account),
@@ -28,8 +29,8 @@ function pixPayload(total) {
     field('53', '986'),
     field('54', total.toFixed(2)),
     field('58', 'BR'),
-    field('59', 'CASCAVEL 3D MAKER'),
-    field('60', 'CASCAVEL'),
+    field('59', point ? point.titular : 'CASCAVEL 3D MAKER'),
+    field('60', point ? point.cidade : 'CASCAVEL'),
     field('62', field('05', '***')),
     '6304',
   ].join('');
@@ -37,6 +38,7 @@ function pixPayload(total) {
 }
 
 export function showPix(total) {
+  document.getElementById('pix-recipient').textContent = state.dealer ? state.dealer.titular : 'Cascavel 3D Maker';
   const payload = pixPayload(total);
   const qr = qrcode(0, 'M');
   qr.addData(payload);

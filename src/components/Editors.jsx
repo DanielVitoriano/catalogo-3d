@@ -47,7 +47,10 @@ export function Editors() {
               <input type="text" id="prod-material" placeholder="Ex: PLA Silk / PETG" defaultValue="PLA" className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Preço (R$) *</label>
+              <label hidden className="text-xs font-bold text-slate-700">Repasse por unidade (R$) · opcional
+                <input type="number" id="prod-revenda" step="0.01" min="0.01" placeholder="Sem revenda" className="w-full px-3.5 py-2 border rounded-xl text-sm mb-2" />
+              </label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Preço de venda sugerido (R$) *</label>
               <input type="number" id="prod-preco" step="0.01" min="0" required placeholder="15.00" className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
             </div>
             <div>

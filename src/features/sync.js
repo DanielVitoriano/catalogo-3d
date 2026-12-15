@@ -1,5 +1,6 @@
+import { updateCartTotals } from './cart.js';
 import { state } from "./common.js";
-import { setSyncStatus } from "./navigation.js";
+import { setSyncStatus, updateAdminUI } from "./navigation.js";
 import { renderFilters, renderCatalog } from "./catalog.js";
 import { renderAdminProductsTable } from "./inventory.js";
 import { renderSalesTable } from "./sales.js";
@@ -17,6 +18,11 @@ export async function syncFromGoogleSheet() {
     const data = await loadCatalog();
     if (current !== revision) return;
     if (data.status === 'success') {
+      state.ready = state.isAdmin;
+      state.consign = state.ready && ['admin','revendedor'].includes(data.perfil);
+      state.points = data.revendedores || [];
+      state.dealer = data.perfil === 'revendedor' ? state.points[0] : null;
+      if (data.perfil === 'revendedor' && !state.dealer?.chave) throw new Error('Conta de revenda incompleta.');
       state.catalogStatus = 'ready';
       document.getElementById('add-custom').hidden = !data.aceita_avulsos;
       state.produtos = data.produtos || [];
@@ -24,6 +30,9 @@ export async function syncFromGoogleSheet() {
       if (Array.isArray(data.temas)) state.temas = data.temas;
       state.vendas = Array.isArray(data.vendas) ? data.vendas : [];
 
+      window.dispatchEvent(new Event('points'));
+      updateAdminUI(false);
+      updateCartTotals();
       renderFilters();
       renderCatalog(true);
       if (!document.getElementById('view-estoque').classList.contains('hidden')) renderAdminProductsTable();

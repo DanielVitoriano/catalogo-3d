@@ -1,8 +1,13 @@
-import { setAllSalesGroupsExpanded, exportSalesCSV } from "../features/sales.js";
+import { renderSalesTable, setAllSalesGroupsExpanded, exportSalesCSV } from "../features/sales.js";
 
 export function Sales() {
   return (<>
     <section id="view-vendas" className="hidden space-y-6">
+      <div className="flex flex-wrap gap-3 text-sm">
+        <label hidden id="operator-label">Canal <select className="border p-2 rounded-lg" id="sales-operator" onChange={renderSalesTable}/></label>
+        <label>De <input className="border p-2 rounded-lg" type="date" id="sales-from" onChange={renderSalesTable}/></label>
+        <label>Até <input className="border p-2 rounded-lg" type="date" id="sales-to" onChange={renderSalesTable}/></label>
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
           <p className="text-xs font-semibold text-slate-400 uppercase">Faturamento Registrado</p>

@@ -98,9 +98,25 @@ export function setAllSalesGroupsExpanded(expanded) {
   renderSalesTable();
 }
 
+function filteredSales() {
+  const select = document.getElementById('sales-operator');
+  const previous = select.value;
+  document.getElementById('operator-label').hidden = !state.consign || !!state.dealer;
+  select.replaceChildren(new Option('Todos',''),new Option('Vendas diretas','direct'),
+    ...state.points.map(p=>new Option(p.nome+' · '+p.login,p.login)));
+  select.value = previous;
+  const from = document.getElementById('sales-from').value;
+  const to = document.getElementById('sales-to').value;
+  return state.vendas.filter(v=>{
+    const day = String(v.data_hora || "").slice(0,10);
+    const channel = state.points.some(p=>p.login===v.operator) ? v.operator : 'direct';
+    return (state.dealer || !select.value || select.value===channel) && (!from || day>=from) && (!to || day<=to);
+  });
+}
+
 export function renderSalesTable() {
   const container = document.getElementById('sales-history-tree');
-  const vendasList = Array.isArray(state.vendas) ? state.vendas : [];
+  const vendasList = filteredSales();
 
   if (vendasList.length === 0) {
     container.innerHTML = `
@@ -186,7 +202,7 @@ export function renderSalesTable() {
       const rowsHtml = d.sales.map(({ raw, val, desc, itemsCount, displayDateTime }) => `
         <tr class="hover:bg-slate-50/80">
           <td class="py-3 px-4">
-            <span class="font-bold text-slate-800 block">${escapeHtmlAttr(raw.id_venda || '-')}</span>
+            <span class="font-bold text-slate-800 block">${escapeHtmlAttr(raw.operator)} · ${escapeHtmlAttr(raw.id_venda || '-')}</span>
             <span class="text-[11px] text-slate-400">${escapeHtmlAttr(displayDateTime)}</span>
           </td>
           <td class="py-3 px-4 text-slate-700">${escapeHtmlAttr(raw.itens_resumo || '-')}</td>
@@ -283,9 +299,10 @@ export function renderSalesTable() {
 }
 
 export function exportSalesCSV() {
-  if (!state.vendas.length) return alert('Nenhuma venda para exportar.');
-  const headers = ['ID Venda', 'Data e Hora', 'Itens', 'Subtotal', 'Desconto', 'Total', 'Pagamento', 'Observacoes'];
-  const rows = state.vendas.map(v => [v.id_venda, v.data_hora, v.itens_resumo, v.subtotal,
+  const filtered = filteredSales();
+  if (!filtered.length) return alert('Nenhuma venda para exportar.');
+  const headers = ['Operador', 'ID Venda', 'Data e Hora', 'Itens', 'Subtotal', 'Desconto', 'Total', 'Pagamento', 'Observacoes'];
+  const rows = filtered.map(v => [v.operator || "", v.id_venda, v.data_hora, v.itens_resumo, v.subtotal,
     v.desconto, v.total_final, v.forma_pagamento, v.observacoes]);
   function quoteCell(value) {
     let text = String(value ?? '');

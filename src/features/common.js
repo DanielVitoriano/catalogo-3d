@@ -19,6 +19,7 @@ export function formatBRL(value) {
 
 export const state = {
   isAdmin: hasSession(),
+  dealer: null, points: [], consign: false, ready: false,
   pdvExpanded: false,
   selectedTipo: 'Todos',
   selectedTema: 'Todos',

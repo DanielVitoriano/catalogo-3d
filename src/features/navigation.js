@@ -26,6 +26,18 @@ export function enterApiMode() {
 
 export function leaveApiMode() {
   state.isAdmin = false;
+  state.ready = state.consign = false;
+  state.dealer = null;
+  state.points = [];
+  state.produtos = [];
+  window.dispatchEvent(new Event('points'));
+  document.getElementById('product-form').reset();
+  document.getElementById('admin-products-table').replaceChildren();
+  document.getElementById('sales-from').value = '';
+  document.getElementById('sales-to').value = '';
+  document.getElementById('pix-code').value = '';
+  document.getElementById('pix-image').removeAttribute('src');
+  document.getElementById('pix-recipient').textContent = '';
   state.pdvExpanded = false;
   state.vendas = [];
   clearCart();
@@ -74,10 +86,16 @@ export function updateFloatingPDVVisibility() {
   }
 }
 
-export function updateAdminUI() {
+export function updateAdminUI(refresh = true) {
   const adminEls = document.querySelectorAll('.admin-only:not(#floating-cart-btn):not(#pdv-floating-panel)');
   adminEls.forEach(el => el.classList.toggle('hidden', !state.isAdmin));
 
+  document.querySelectorAll('[data-management]').forEach(el => el.hidden = !state.ready || !!state.dealer);
+  document.querySelectorAll('.dealer-tab').forEach(el => {
+    el.hidden = !state.consign;
+    el.textContent = state.dealer ? 'Meu ponto' : 'Revendedores';
+  });
+  document.getElementById('prod-revenda').closest('label').hidden = !state.consign;
   const icon = document.getElementById('admin-lock-icon');
   const text = document.getElementById('admin-btn-text');
   const btn = document.getElementById('btn-toggle-admin');
@@ -93,11 +111,12 @@ export function updateAdminUI() {
   }
 
   updateFloatingPDVVisibility();
-  renderCatalog();
+  if (refresh) renderCatalog();
 }
 
 export function switchTab(tabName) {
-  ['catalogo', 'vendas', 'estoque'].forEach(t => {
+  if (tabName !== 'catalogo' && (!state.ready || (state.dealer && tabName === 'estoque'))) return;
+  ['catalogo', 'vendas', 'estoque', 'revendas'].forEach(t => {
     document.getElementById(`view-${escapeHtmlAttr(t)}`).classList.add('hidden');
     const btn = document.getElementById(`tab-btn-${escapeHtmlAttr(t)}`);
     if (btn) {

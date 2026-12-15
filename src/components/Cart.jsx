@@ -43,10 +43,10 @@ export function Cart() {
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="font-bold text-sm leading-tight truncate">PDV Feirinha</h2>
+              <h2 className="font-bold text-sm leading-tight truncate">Ponto de venda</h2>
               <span id="panel-cart-badge" className="px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-extrabold">0 itens</span>
             </div>
-            <p className="text-[11px] text-slate-400 truncate">Carrinho flutuante • Planilha Google</p>
+            <p className="text-[11px] text-slate-400 truncate">Cascavel 3D Maker</p>
           </div>
         </div>
 
@@ -118,6 +118,7 @@ export function Cart() {
             <output id="cash-change" className="text-right font-bold text-sm pb-2" />
           </div>
         </div>
+        <p hidden id="cart-resale" className="text-xs font-semibold"></p>
         <p id="cart-error" role="alert" hidden className="text-xs text-rose-700"></p>
         <button id="btn-finish-sale" onClick={() => finalizeSale()} className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-200 flex items-center justify-center gap-2 transition">
           <i className="fa-solid fa-check-circle"></i> Registrar Venda
@@ -147,12 +148,13 @@ export function Cart() {
     </dialog>
     <dialog id="pix-dialog" aria-labelledby="pix-title" className="m-auto w-[92vw] max-w-sm rounded-2xl p-5 text-center backdrop:bg-slate-900/60">
       <h2 id="pix-title" className="font-bold text-slate-700">Pagamento via Pix</h2>
+      <p id="pix-recipient" className="text-sm text-indigo-700"></p>
       <p id="pix-total" className="text-3xl font-bold text-emerald-700 mt-1"></p>
       <img id="pix-image" alt="QR Code Pix da venda" className="mx-auto w-full max-h-[45dvh] object-contain [image-rendering:pixelated]" />
       <button onClick={copyPix} className="text-sm font-semibold text-indigo-700 py-2">Copiar código Pix</button>
       <textarea id="pix-code" aria-label="Pix Copia e Cola" readOnly hidden className="w-full text-xs border rounded p-2" />
       <p id="pix-status" role="status" className="text-xs text-indigo-700"></p>
-      <p className="my-3 text-sm text-slate-600">Confira o crédito no Inter antes de registrar a venda.</p>
+      <p className="my-3 text-sm text-slate-600">Confira o crédito na conta do recebedor antes de registrar a venda.</p>
       <button onClick={() => finalizeSale(true)} className="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm">Recebi o Pix · Registrar venda</button>
       <button onClick={() => document.getElementById('pix-dialog').close()} className="mt-2 py-2 text-sm text-slate-600">Voltar ao carrinho</button>
     </dialog>

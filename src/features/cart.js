@@ -36,24 +36,37 @@ export function submitCustomItem(event) {
 
 export function addToCart(id) {
   const prod = state.produtos.find(p => String(p.id) === String(id));
-  if (!prod) return;
+  if (!prod || !state.ready || saving) return;
   const tituloCard = getProductTitle(prod);
   const precoNum = parseNumberBR(prod.preco);
   const existing = state.cart.find(c => String(c.id) === String(id));
   if (existing) {
-    existing.qtd += 1;
+    return updateCartQty(id, 1);
   } else {
-    state.cart.push({ id: prod.id, nome: prod.nome || prod.id, descricao: tituloCard, preco: precoNum, qtd: 1 });
+    state.cart.push({ ...(state.dealer ? {revenda:prod.revenda} : {}), id: prod.id, nome: prod.nome || prod.id, descricao: tituloCard, preco: precoNum, qtd: 1 });
   }
   renderCart();
 }
 
 export function updateCartQty(id, delta) {
   const idx = state.cart.findIndex(c => String(c.id) === String(id));
-  if (idx === -1) return;
+  if (idx === -1 || saving) return;
+  if (state.dealer && delta > 0 && state.cart[idx].qtd + delta > (state.produtos.find(p=>p.id===id)?.estoque || 0))
+    return alert('Quantidade acima do estoque disponível.');
   if (state.cart[idx].qtd + delta > 10000) return;
   state.cart[idx].qtd += delta;
   if (state.cart[idx].qtd <= 0) state.cart.splice(idx, 1);
+  renderCart();
+}
+
+export function changePrice(id) {
+  const item = state.cart.find(i=>i.id===id);
+  if (!state.dealer || !item || saving) return;
+  const value = prompt('Preço de venda por unidade (R$)', item.preco.toFixed(2).replace('.',','));
+  if (value === null) return;
+  const price = Number(value.replace(',','.'));
+  if (!/^\d+([.,]\d{1,2})?$/.test(value) || price<=0 || price>1e12) return alert('Informe um preço positivo com até duas casas decimais.');
+  item.preco = price;
   renderCart();
 }
 
@@ -83,6 +96,7 @@ export function renderCart() {
     <div class="py-2.5 flex items-center justify-between gap-2">
       <div class="flex-1 min-w-0">
         <p class="text-xs font-bold text-slate-800 truncate">${escapeHtmlAttr(item.descricao || item.nome)}</p>
+        ${state.dealer ? '<button class="text-indigo-700 text-xs underline" data-action="changePrice" data-arg0="'+escapeHtmlAttr(item.id)+'">Alterar preço</button>' : ''}
         <p class="text-[11px] text-slate-500">${item.origem === 'avulso' ? 'Avulso · ' : ''}${formatBRL(item.preco)} un.</p>
       </div>
       <div class="flex items-center gap-1.5">
@@ -119,6 +133,17 @@ export function updateCartTotals() {
   const discountAmount = deducted / 100;
   const due = cents - deducted;
   const total = due / 100;
+  const summary = document.getElementById('cart-resale');
+  summary.hidden = !state.dealer;
+  if (state.dealer) {
+    const cost = state.cart.reduce((s,i)=>s+Math.round(i.revenda*100)*i.qtd,0);
+    summary.textContent = 'Repasse '+formatBRL(cost/100)+' · Margem '+formatBRL((due-cost)/100);
+    summary.classList.toggle('text-rose-700', due < cost);
+    for (const item of state.cart) {
+      const p = state.produtos.find(p=>p.id===item.id);
+      if (!p || p.estoque < item.qtd || p.revenda !== item.revenda) error ||= 'Estoque ou repasse alterado. Revise o carrinho.';
+    }
+  } else summary.textContent = '';
   document.getElementById('cash-fields').hidden = !cash;
   let change = 0;
   if (cash) {
@@ -152,7 +177,7 @@ export async function finalizeSale(confirmed = false) {
   }
 
   const { subtotal, discountAmount, total, change, error } = updateCartTotals();
-  if (error || saving) return;
+  if (error || saving || !state.ready) return;
   const pagamento = document.getElementById('cart-payment').value;
   const dialog = document.getElementById('pix-dialog');
   if (confirmed && !dialog.open) return;

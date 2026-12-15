@@ -33,16 +33,17 @@ export function Header() {
           </div>
         </div>
 
-        <nav className="hidden md:flex items-center bg-slate-100 p-1 rounded-xl">
+        <nav className="hidden md:flex flex-wrap items-center bg-slate-100 p-1 rounded-xl">
           <button onClick={() => switchTab('catalogo')} id="tab-btn-catalogo" className="tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition">
             <i className="fa-solid fa-store mr-1.5"></i>Catálogo
           </button>
           <button onClick={() => switchTab('vendas')} id="tab-btn-vendas" className="admin-only hidden tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
-            <i className="fa-solid fa-receipt mr-1.5"></i>Histórico de Vendas
+            <i className="fa-solid fa-receipt mr-1.5"></i>Vendas
           </button>
-          <button onClick={() => switchTab('estoque')} id="tab-btn-estoque" className="admin-only hidden tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+          <button data-management onClick={() => switchTab('estoque')} id="tab-btn-estoque" className="admin-only hidden tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
             <i className="fa-solid fa-boxes-stacked mr-1.5"></i>Produtos & Categorias
           </button>
+          <button hidden onClick={() => switchTab('revendas')} id="tab-btn-revendas" className="dealer-tab px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-600">Revendas</button>
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -64,10 +65,11 @@ export function Header() {
         </div>
       </div>
 
-      <div id="mobile-admin-nav" className="admin-only hidden md:hidden border-t border-slate-100 bg-slate-50 px-4 py-2 flex justify-around gap-2">
+      <div id="mobile-admin-nav" className="admin-only hidden md:hidden border-t border-slate-100 bg-slate-50 px-4 py-2 flex justify-around flex-wrap gap-2">
         <button onClick={() => switchTab('catalogo')} className="text-xs font-bold text-indigo-600 py-1 px-3 rounded-lg bg-white shadow-sm">Catálogo</button>
         <button onClick={() => switchTab('vendas')} className="text-xs font-semibold text-slate-600 py-1 px-3 rounded-lg">Vendas</button>
-        <button onClick={() => switchTab('estoque')} className="text-xs font-semibold text-slate-600 py-1 px-3 rounded-lg">Gerenciar</button>
+        <button data-management onClick={() => switchTab('estoque')} className="text-xs font-semibold text-slate-600 py-1 px-3 rounded-lg">Gerenciar</button>
+        <button hidden onClick={() => switchTab('revendas')} className="dealer-tab text-xs font-semibold text-indigo-700">Revendas</button>
       </div>
     </header>
   </>);

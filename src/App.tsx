@@ -6,6 +6,7 @@ import { Login } from './components/Login';
 import { leaveApiMode } from './features/navigation';
 import { useEffect } from 'react';
 import { handleAction } from './features/actions.js';
+import { Dealers } from "./components/Dealers";
 import { Header } from './components/Header.jsx';
 import { Catalog } from './components/Catalog';
 import { Sales } from './components/Sales';
@@ -26,7 +27,7 @@ export function App() {
   return <div onClick={handleAction}>
     <Header />
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24">
-      <Catalog /><Sales /><Inventory />
+      <Catalog /><Sales /><Inventory /><Dealers />
     </main>
     <Cart /><Editors /><Login />
   </div>;

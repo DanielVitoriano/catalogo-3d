@@ -1,0 +1,252 @@
+--- a/catalogo/schema.sql
++++ b/catalogo/schema.sql
+@@ -50,3 +50,18 @@
+     centavos BIGINT NOT NULL, venda TEXT REFERENCES sales(id_venda)
+ );
+ CREATE INDEX IF NOT EXISTS movements_login ON movements(login,produto);
++
++CREATE TABLE IF NOT EXISTS product_costs (
++    product TEXT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
++    cents BIGINT NOT NULL CHECK(cents>=0)
++);
++CREATE TABLE IF NOT EXISTS sale_costs (
++    sale_id TEXT NOT NULL, product_id TEXT NOT NULL, cents BIGINT NOT NULL CHECK(cents>=0),
++    PRIMARY KEY(sale_id, product_id),
++    FOREIGN KEY(sale_id, product_id) REFERENCES sale_items(sale_id, product_id)
++);
++CREATE TABLE IF NOT EXISTS expenses (
++    id TEXT PRIMARY KEY, dia TEXT NOT NULL, categoria TEXT NOT NULL,
++    descricao TEXT NOT NULL, canal TEXT NOT NULL, centavos BIGINT NOT NULL CHECK(centavos>0),
++    operador TEXT NOT NULL, cancelada BOOLEAN NOT NULL DEFAULT FALSE
++);
+--- a/catalogo/service.py
++++ b/catalogo/service.py
+@@ -42,6 +42,8 @@
+         current = consign.dealer(db, user)
+         points = consign.dashboard(db, current) if user else []
+         prices = {r["product"]: r["cents"] for r in db.query("SELECT * FROM resale_prices")} if user else {}
++        admin = bool(user and not current)
++        production = {r["product"]: r["cents"] for r in db.query("SELECT * FROM product_costs")} if admin else {}
+         products = []
+         for row in db.query("""SELECT id,nome,descricao,tipo,tema,material,cents,disponivel,
+                                imagem_url,link_modelo FROM products ORDER BY descricao,id"""):
+@@ -49,6 +51,8 @@
+             p.update(preco=p.pop("cents")/100, disponivel=bool(p["disponivel"]))
+             if user:
+                 p["revenda"] = prices[p["id"]]/100 if p["id"] in prices else None
++            if admin:
++                p["custo"] = production[p["id"]]/100 if p["id"] in production else None
+             if current:
+                 p["estoque"] = points[0]["estoque"].get(p["id"], 0)
+                 if not p["estoque"] or not p["revenda"]:
+@@ -66,7 +70,7 @@
+                 for key in ("subtotal", "desconto", "total_final"):
+                     s[key] /= 100
+                 sales[s["id_venda"]] = dict(s, itens=[])
+-            for row in db.query("SELECT i.* FROM sale_items i JOIN sales s ON i.sale_id=s.id_venda " +
++            for row in db.query("SELECT i.*,c.cents AS cost FROM sale_items i JOIN sales s ON i.sale_id=s.id_venda LEFT JOIN sale_costs c ON i.sale_id=c.sale_id AND i.product_id=c.product_id " +
+                                 ("WHERE s.operator=? " if current else "") + "ORDER BY sale_id,product_id",
+                                 (user,) if current else ()):
+                 sale = sales.get(row["sale_id"])
+@@ -76,12 +80,16 @@
+                                              origem="avulso" if custom else "catalogo",
+                                              descricao=row["descricao"],
+                                              preco=row["preco"]/100, qtd=row["qtd"]))
++                    if admin:
++                        sale["itens"][-1].update(linha=row["product_id"], custo_centavos=row["cost"])
+             for s in sales.values():
+                 s["itens_resumo"] = ", ".join(
+                     f"{i['qtd']}x {i['descricao']}" + (" (avulso)" if i["origem"] == "avulso" else "")
+                     for i in s["itens"]
+                 )
+-        return dict(revendedores=points, perfil=("revendedor" if current else "admin") if user else None,
++        from . import finance
++        extra = dict(despesas=finance.report(db, sales)) if admin else {}
++        return dict(**extra, revendedores=points, perfil=("revendedor" if current else "admin") if user else None,
+                     aceita_avulsos=bool(user and not current), produtos=products, vendas=list(sales.values()), **categories(db))
+ 
+ 
+@@ -100,6 +108,13 @@
+                 tema=excluded.tema,material=excluded.material,cents=excluded.cents,
+                 disponivel=excluded.disponivel,imagem_url=excluded.imagem_url,link_modelo=excluded.link_modelo""",
+              (pid, *values, money(p.get("preco")), p["disponivel"], *urls))
++    if "custo" in p:
++        from . import finance
++        if p["custo"] is None:
++            db.query("DELETE FROM product_costs WHERE product=?", (pid,))
++        else:
++            db.query("""INSERT INTO product_costs VALUES(?,?) ON CONFLICT(product)
++                        DO UPDATE SET cents=excluded.cents""", (pid,finance.cents(p["custo"])))
+     if "revenda" in p:
+         if p["revenda"] is None:
+             check_empty(db, pid)
+@@ -140,6 +155,8 @@
+     items = sale.get("itens")
+     if not isinstance(items, list) or not 1 <= len(items) <= 500:
+         raise ValueError("Carrinho inválido.")
++    from . import finance
++    production = {}
+     lines = {}
+     costs = {}
+     subtotal = 0
+@@ -156,6 +173,8 @@
+                 raise ValueError("Item avulso ou preço inválido.")
+             pid = CUSTOM_PREFIX + uuid4().hex
+             description = field(item, "descricao")
++            if item.get("custo") is not None:
++                production[pid] = finance.cents(item["custo"])
+         elif origin == "catalogo":
+             pid = field(item, "id")
+             if pid in lines:
+@@ -192,8 +211,15 @@
+     if current:
+         from . import consign
+         consign.sell(db, user, lines, costs, sid)
++    ids = [pid for pid in lines if not pid.startswith(CUSTOM_PREFIX)]
++    if ids:
++        marks = ",".join("?" for _ in ids)
++        for row in db.query(f"SELECT product,cents FROM product_costs WHERE product IN ({marks})", tuple(ids)):
++            production[row["product"]] = row["cents"]
+     for pid, line in lines.items():
+         db.query("INSERT INTO sale_items VALUES(?,?,?,?,?)", (sid,pid,*line))
++        if pid in production:
++            finance.record_cost(db, sid, pid, production[pid])
+     return {"id_venda": sid}
+ 
+ 
+@@ -208,6 +234,9 @@
+             return register_sale(db, data, user, current)
+         if current:
+             raise ValueError("Ação exclusiva do administrador.")
++        if action in ("save_expense", "cancel_expense", "fill_cost"):
++            from . import finance
++            return finance.change(db, data, user)
+         if action in ("create_dealer", "edit_dealer", "movement"):
+             return consign.manage(db, data)
+         if action == "save_product":
+--- a/test_api.py
++++ b/test_api.py
+@@ -86,7 +86,9 @@
+         self.assertTrue(data["aceita_avulsos"])
+         self.assertEqual(data["produtos"], [])
+         self.assertEqual(len(data["vendas"]), 1)
+-        self.assertEqual(data["vendas"][0]["itens"], [item])
++        line, = data["vendas"][0]["itens"]
++        self.assertEqual({k: line[k] for k in item}, item)
++        self.assertIsNone(line["custo_centavos"])
+         self.assertEqual(data["vendas"][0]["itens_resumo"], "2x Miniatura (avulso)")
+ 
+         product = dict(nome="P1", descricao="Chaveiro", tipo="Chaveiro", tema="Geral",
+@@ -150,5 +152,48 @@
+         isolated = self.request("catalogo", token=other)
+         self.assertFalse(isolated["vendas"] or isolated["produtos"])
+         self.assertEqual([p["login"] for p in isolated["revendedores"]], ["rev.outra"])
++        self.assertNotIn("despesas", data)
++        self.assertNotIn("custo_centavos", data["vendas"][0]["itens"][0])
++        post("save_expense", token, 400)
++        post("fill_cost", token, 400)
++        owner = self.request("catalogo", token=admin)
++        self.assertEqual([v["receita_centavos"] for v in owner["vendas"]], [600,600])
+         post("edit_dealer", **point, ativo=False)
+         self.request("catalogo", token=token, expected=401)
++
++    def test_finance(self):
++        os.environ["DATABASE_URL"] = self.url
++        storage.initialize()
++        token = self.login()
++        def post(action, expected=200, **kw):
++            return self.request("catalogo", dict(action=action, **kw), token, expected)
++        def view():
++            return self.request("catalogo", token=token)
++        product = dict(nome="P", descricao="Mini", tipo="A", tema="B", material="PLA",
++                       disponivel=True, preco=10, custo="2.50")
++        pid = post("save_product",product=product)["id"]
++        public = self.request("catalogo")
++        self.assertNotIn("custo",public["produtos"][0])
++        self.assertNotIn("despesas",public)
++        sale = dict(itens=[dict(id=pid,qtd=2,preco=10,custo=0),
++                           dict(origem="avulso",descricao="Arte",qtd=1,preco=5,custo=1),
++                           dict(origem="avulso",descricao="Extra",qtd=1,preco=5)],
++                    subtotal=30,desconto=2,total=28,pagamento="PIX")
++        sid = post("register_sale",request_id="abc",sale=sale)["id_venda"]
++        post("save_product",product=dict(product,id=pid,custo=7))
++        v = view()["vendas"][0]
++        self.assertIsNone(v["custo_centavos"])
++        line = next(i for i in v["itens"] if i["descricao"]=="Extra")
++        post("fill_cost",venda=sid,linha=line["linha"],custo=2)
++        post("fill_cost",400,venda=sid,linha=line["linha"],custo=3)
++        v = view()["vendas"][0]
++        self.assertEqual((v["receita_centavos"],v["custo_centavos"]),(2800,800))
++        cost = dict(id="x",dia="2026-12-19",descricao="Feira",categoria="Taxa",canal="direct",valor="12.50")
++        for invalid in (dict(valor=-1),dict(valor="0.001"),dict(dia="2026-02-30")):
++            post("save_expense",400,**dict(cost,**invalid))
++        for _ in range(2):
++            post("save_expense",**cost)
++        expense, = view()["despesas"]
++        self.assertEqual(expense["centavos"],1250)
++        post("cancel_expense",id="x")
++        self.assertEqual(view()["despesas"],[])
+--- /dev/null
++++ b/catalogo/finance.py
+@@ -0,0 +1,61 @@
++from datetime import date
++from decimal import Decimal
++
++from .service import field, money
++
++
++def cents(value):
++    result = money(value)
++    if Decimal(str(value))*100 != result:
++        raise ValueError("Use no máximo duas casas decimais.")
++    return result
++
++
++def record_cost(db, sid, pid, value):
++    if not db.query("""INSERT INTO sale_costs VALUES(?,?,?)
++                       ON CONFLICT(sale_id,product_id) DO NOTHING""", (sid,pid,value)).rowcount:
++        raise ValueError("Custo já registrado. Atualize as vendas.")
++
++
++def report(db, sales):
++    transfers = {r["venda"]: int(r["amount"]) for r in db.query(
++        "SELECT venda,SUM(centavos) AS amount FROM movements WHERE venda IS NOT NULL GROUP BY venda")}
++    for sid, sale in sales.items():
++        sale["receita_centavos"] = transfers.get(sid, round(sale["total_final"]*100))
++        costs = [i["custo_centavos"] for i in sale["itens"]]
++        sale["custo_centavos"] = None if None in costs else sum(
++            i["custo_centavos"]*i["qtd"] for i in sale["itens"])
++    return [dict(r) for r in db.query("""SELECT id,dia,categoria,descricao,canal,centavos
++        FROM expenses WHERE NOT cancelada ORDER BY dia DESC,id""")]
++
++
++def change(db, data, user):
++    if data["action"] == "fill_cost":
++        sid = field(data, "venda")
++        pid = field(data, "linha")
++        if not db.query("SELECT 1 FROM sale_items WHERE sale_id=? AND product_id=?", (sid,pid)).fetchone():
++            raise ValueError("Item inexistente.")
++        record_cost(db, sid, pid, cents(data.get("custo")))
++        return {}
++    key = field(data, "id", 100)
++    if data["action"] == "cancel_expense":
++        if not db.query("UPDATE expenses SET cancelada=TRUE WHERE id=? AND NOT cancelada", (key,)).rowcount:
++            raise ValueError("Despesa não encontrada ou já cancelada.")
++        return {}
++    try:
++        day = date.fromisoformat(field(data, "dia", 10)).isoformat()
++    except ValueError:
++        raise ValueError("Data inválida.") from None
++    channel = field(data, "canal")
++    if channel != "direct" and not db.query("SELECT 1 FROM dealers WHERE login=?", (channel,)).fetchone():
++        raise ValueError("Canal inválido.")
++    amount = cents(data.get("valor"))
++    if amount <= 0:
++        raise ValueError("Informe um valor positivo.")
++    values = (day,field(data,"categoria",60),field(data,"descricao"),channel,amount,user)
++    if not db.query("""INSERT INTO expenses(id,dia,categoria,descricao,canal,centavos,operador)
++                       VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING""", (key,*values)).rowcount:
++        row = db.query("SELECT * FROM expenses WHERE id=?", (key,)).fetchone()
++        if row["cancelada"] or tuple(row[k] for k in ("dia","categoria","descricao","canal","centavos","operador")) != values:
++            raise ValueError("Identificador já utilizado.")
++    return {"id":key}

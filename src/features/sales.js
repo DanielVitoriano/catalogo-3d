@@ -117,6 +117,14 @@ function filteredSales() {
 export function renderSalesTable() {
   const container = document.getElementById('sales-history-tree');
   const vendasList = filteredSales();
+  const channel = document.getElementById('sales-operator').value;
+  const from = document.getElementById('sales-from').value;
+  const to = document.getElementById('sales-to').value;
+  const expenses = state.expenses?.filter(e => (!channel || channel===e.canal) &&
+    (!from || e.dia>=from) && (!to || e.dia<=to));
+  window.dispatchEvent(new CustomEvent('finance', {
+    detail: expenses ? { sales:vendasList, expenses, channel, from, to } : null
+  }));
 
   if (vendasList.length === 0) {
     container.innerHTML = `
@@ -209,7 +217,9 @@ export function renderSalesTable() {
           <td class="py-3 px-4 text-center font-bold text-slate-800">${itemsCount}</td>
           <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">${escapeHtmlAttr(raw.forma_pagamento || '-')}</span></td>
           <td class="py-3 px-4 text-slate-500">${formatBRL(desc)}</td>
-          <td class="py-3 px-4 text-right font-extrabold text-emerald-600">${formatBRL(val)}</td>
+          <td class="py-3 px-4 text-right font-extrabold text-emerald-600">${formatBRL(val)}
+            ${state.expenses ? '<small class="block text-slate-500">'+(raw.custo_centavos==null ? 'Custo pendente' : 'Lucro bruto '+formatBRL((raw.receita_centavos-raw.custo_centavos)/100))+'</small>' : ''}
+          </td>
         </tr>
       `).join('');
 
@@ -304,6 +314,11 @@ export function exportSalesCSV() {
   const headers = ['Operador', 'ID Venda', 'Data e Hora', 'Itens', 'Subtotal', 'Desconto', 'Total', 'Pagamento', 'Observacoes'];
   const rows = filtered.map(v => [v.operator || "", v.id_venda, v.data_hora, v.itens_resumo, v.subtotal,
     v.desconto, v.total_final, v.forma_pagamento, v.observacoes]);
+  if (state.expenses) {
+    headers.push('Receita própria', 'Custo dos produtos', 'Lucro bruto');
+    filtered.forEach((v,i) => rows[i].push(v.receita_centavos/100, v.custo_centavos==null?'':v.custo_centavos/100,
+      v.custo_centavos==null?'':(v.receita_centavos-v.custo_centavos)/100));
+  }
   function quoteCell(value) {
     let text = String(value ?? '');
     if (typeof value === 'string' && /^(?:\s*[=+@＝＋＠\-－]|[\t\r\n])/.test(text)) {

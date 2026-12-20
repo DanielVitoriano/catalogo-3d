@@ -28,6 +28,7 @@ export function leaveApiMode() {
   state.isAdmin = false;
   state.ready = state.consign = false;
   state.dealer = null;
+  state.expenses = null;
   state.points = [];
   state.produtos = [];
   window.dispatchEvent(new Event('points'));
@@ -95,6 +96,7 @@ export function updateAdminUI(refresh = true) {
     el.hidden = !state.consign;
     el.textContent = state.dealer ? 'Meu ponto' : 'Revendedores';
   });
+  for (const id of ['prod-cost','custom-cost']) document.getElementById(id).closest('label').hidden = !state.expenses;
   document.getElementById('prod-revenda').closest('label').hidden = !state.consign;
   const icon = document.getElementById('admin-lock-icon');
   const text = document.getElementById('admin-btn-text');

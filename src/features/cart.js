@@ -15,7 +15,8 @@ export function previewCustomItem() {
     Number.isSafeInteger(cents) && cents > 0 && cents * qtd <= 1e14;
   document.getElementById('custom-total').textContent = valid ? formatBRL(cents * qtd / 100) : '—';
   document.getElementById('custom-submit').disabled = !descricao || !valid;
-  return valid && descricao ? { descricao, qtd, preco: cents / 100, origem: 'avulso' } : null;
+  const custo = document.getElementById('custom-cost').value;
+  return valid && descricao ? { ...(state.expenses && custo ? {custo} : {}), descricao, qtd, preco: cents / 100, origem: 'avulso' } : null;
 }
 
 export function openCustomItem() {

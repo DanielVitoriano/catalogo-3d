@@ -1,3 +1,4 @@
+import { Finance } from "./Finance";
 import { renderSalesTable, setAllSalesGroupsExpanded, exportSalesCSV } from "../features/sales.js";
 
 export function Sales() {
@@ -10,7 +11,7 @@ export function Sales() {
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <p className="text-xs font-semibold text-slate-400 uppercase">Faturamento Registrado</p>
+          <p className="text-xs font-semibold text-slate-400 uppercase">Total pago pelos clientes</p>
           <p id="stat-total-revenue" className="text-2xl font-extrabold text-emerald-600 mt-1">R$ 0,00</p>
         </div>
         <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
@@ -23,6 +24,7 @@ export function Sales() {
         </div>
       </div>
 
+      <Finance />
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div>

@@ -139,6 +139,9 @@ export function Cart() {
             <input id="custom-price" inputMode="decimal" required placeholder="0,00" className="block w-full mt-1 border rounded-lg p-2 text-base" />
           </label>
         </div>
+        <label hidden className="text-xs font-bold text-slate-700">Custo unitário (R$)
+          <input id="custom-cost" type="number" min="0" step="0.01" placeholder="Não informado" className="block w-full my-2 border rounded-lg p-2 text-base" />
+        </label>
         <div className="flex justify-between font-bold">Total do item <output id="custom-total" /></div>
         <div className="flex justify-between items-center gap-2">
           <button type="button" onClick={() => document.getElementById('custom-dialog').close()}>Cancelar</button>

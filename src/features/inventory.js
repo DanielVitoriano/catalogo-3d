@@ -36,7 +36,7 @@ export function renderAdminProductsTable() {
           <span class="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-semibold ml-1">${escapeHtmlAttr(p.tema)}</span>
         </td>
         <td class="py-3 px-4 text-slate-600">${escapeHtmlAttr(p.material || '-')}</td>
-        <td class="py-3 px-4 font-bold text-slate-900">${formatBRL(parseNumberBR(p.preco))}${p.revenda ? '<small class="block text-indigo-700">Repasse '+formatBRL(p.revenda)+'</small>' : ''}</td>
+        <td class="py-3 px-4 font-bold text-slate-900">${formatBRL(parseNumberBR(p.preco))}${p.custo != null ? '<small class="block text-slate-500">Custo '+formatBRL(p.custo)+'</small>' : ''}${p.revenda ? '<small class="block text-indigo-700">Repasse '+formatBRL(p.revenda)+'</small>' : ''}</td>
         <td class="py-3 px-4">
           ${p.disponivel
             ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">Disponível</span>'
@@ -112,6 +112,7 @@ export function openProductFormModal(id = null) {
     document.getElementById('prod-tipo').value = p.tipo;
     document.getElementById('prod-tema').value = p.tema;
     document.getElementById('prod-material').value = p.material || 'PLA';
+    document.getElementById('prod-cost').value = p.custo ?? '';
     document.getElementById('prod-revenda').value = p.revenda ?? '';
     document.getElementById('prod-preco').value = parseNumberBR(p.preco);
     document.getElementById('prod-disponivel').value = String(p.disponivel);
@@ -147,6 +148,7 @@ export async function saveProductForm(e) {
     tipo: tipoEscolhido,
     tema: temaEscolhido,
     material: document.getElementById('prod-material').value.trim(),
+    ...(state.expenses ? { custo: document.getElementById('prod-cost').value || null } : {}),
     ...(state.consign ? { revenda: document.getElementById('prod-revenda').value || null } : {}),
     preco: parseNumberBR(document.getElementById('prod-preco').value),
     disponivel: document.getElementById('prod-disponivel').value === 'true',

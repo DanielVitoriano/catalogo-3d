@@ -25,14 +25,14 @@ function endSession(requestToken: string) {
 }
 
 export function hasSession() { return Boolean(token) }
-export async function apiRequest(path: string, payload?: unknown) {
+export async function apiRequest(path: string, payload?: unknown, signal?: AbortSignal) {
   const headers = new Headers()
   const requestToken = token
   if (requestToken) headers.set('Authorization', 'Bearer ' + requestToken)
   if (payload !== undefined) headers.set('Content-Type', 'application/json')
   const response = await fetch(path, {
     method: payload === undefined ? 'GET' : 'POST',
-    cache: 'no-store', headers,
+    cache: 'no-store', headers, signal,
     body: payload === undefined ? undefined : JSON.stringify(payload),
   })
   if (!response.ok) {
@@ -47,8 +47,9 @@ function authUrl(action: string) {
   return new URL(action, new URL(config.apiUrl, location.href)).href
 }
 
-export async function login(username: string, password: string) {
-  const data = await apiRequest(authUrl('login'), { username, password, consignacao: true })
+export async function login(username: string, password: string, signal?: AbortSignal) {
+  const data = await apiRequest(authUrl('login'), { username, password, consignacao: true }, signal)
+  if (signal?.aborted) return
   if (typeof data?.token !== 'string' || !data.token) throw new Error('Resposta de login inválida.')
   saveToken(data.token)
 }

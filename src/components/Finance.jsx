@@ -49,7 +49,7 @@ export function Finance() {
   return <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 text-sm text-slate-700">
     <div className="flex items-center justify-between gap-2 flex-wrap">
       <h2 className="font-bold text-lg text-slate-900">Resultado do período</h2>
-      <button className={button} onClick={()=>document.getElementById('expense-form').showModal()}>+ Lançar despesa</button>
+      {!state.partner && <button className={button} onClick={()=>document.getElementById('expense-form').showModal()}>+ Lançar despesa</button>}
     </div>
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
       {[['Sua receita',revenue],[complete?'Custo dos produtos':'Custo informado',cost],['Despesas',spent],
@@ -59,7 +59,8 @@ export function Finance() {
         </div>)}
     </div>
     <p className="text-xs text-slate-500">Sua receita soma as vendas diretas com desconto e os repasses devidos nas revendas. Os acertos não entram de novo. O resultado considera apenas os custos e as despesas lançados.</p>
-    {!complete && <details className="bg-amber-50 p-3 rounded-xl">
+    {!complete && state.partner && <p>O administrador precisa preencher custos pendentes.</p>}
+    {!complete && !state.partner && <details className="bg-amber-50 p-3 rounded-xl">
       <summary className="cursor-pointer font-semibold text-amber-900">Faltam custos em {missing.length} {missing.length===1?'item':'itens'} · Preencher</summary>
       <p className="mt-2">Informe o custo por unidade na data da venda. Use zero somente se o item não teve custo.</p>
       {missing.map(({v,item})=><form key={v.id_venda+':'+item.linha} className="flex flex-wrap items-end gap-2 border-t mt-3 pt-3" onSubmit={event=>{
@@ -77,11 +78,11 @@ export function Finance() {
       {expenses.map(e=><div key={e.id} className="mt-3 border-t pt-3 flex flex-wrap items-center gap-3">
         <div className="flex-1 min-w-36 break-words">{e.descricao}<small className="block text-slate-500">{e.dia.split('-').reverse().join('/')} · {e.categoria} · {points.find(p=>p.login===e.canal)?.nome}</small></div>
         <strong>{brl(e.centavos)}</strong>
-        <button disabled={busy} className="text-rose-700" onClick={()=>{if(confirm('Cancelar a despesa '+e.descricao+' de '+brl(e.centavos)+'?')) save({action:'cancel_expense',id:e.id});}}>Cancelar</button>
+        {!state.partner && <button disabled={busy} className="text-rose-700" onClick={()=>{if(confirm('Cancelar a despesa '+e.descricao+' de '+brl(e.centavos)+'?')) save({action:'cancel_expense',id:e.id});}}>Cancelar</button>}
       </div>)}
       {!expenses.length && <p className="mt-2">Nenhuma despesa neste período e canal.</p>}
     </details>
-    <dialog id="expense-form" className="m-auto rounded-2xl w-[92vw] max-w-md p-5 backdrop:bg-slate-900/60" aria-labelledby="expense-title">
+    {!state.partner && <dialog id="expense-form" className="m-auto rounded-2xl w-[92vw] max-w-md p-5 backdrop:bg-slate-900/60" aria-labelledby="expense-title">
       <form key={channel+from+to} onSubmit={submitExpense} onInput={e=>{delete e.currentTarget.dataset.request}} className="grid gap-4">
         <h3 className="text-lg font-bold" id="expense-title">Lançar despesa</h3>
         <label>Descrição<input className={field} required name="descricao" maxLength={200} placeholder="Ex. Inscrição na Feira da Praça"/></label>
@@ -95,6 +96,6 @@ export function Finance() {
         <div className="flex justify-between"><button type="button" onClick={e=>e.target.closest('dialog').close()}>Voltar</button>
           <button className={button} disabled={busy}>Salvar despesa</button></div>
       </form>
-    </dialog>
+    </dialog>}
   </div>;
 }

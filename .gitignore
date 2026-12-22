@@ -3,3 +3,9 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Dados privados de precificação
+/Impressão 3D - Produtos.csv
+/revisao-precos.html
+/precos-aprovados.sql
+/revenda-tres-produtos.sql

@@ -101,7 +101,7 @@ export function setAllSalesGroupsExpanded(expanded) {
 function filteredSales() {
   const select = document.getElementById('sales-operator');
   const previous = select.value;
-  document.getElementById('operator-label').hidden = !state.consign || !!state.dealer;
+  document.getElementById('operator-label').hidden = (!state.consign && !state.partner) || !!state.dealer;
   select.replaceChildren(new Option('Todos',''),new Option('Vendas diretas','direct'),
     ...state.points.map(p=>new Option(p.nome+' · '+p.login,p.login)));
   select.value = previous;

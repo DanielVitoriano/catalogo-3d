@@ -28,6 +28,8 @@ export function leaveApiMode() {
   state.isAdmin = false;
   state.ready = state.consign = false;
   state.dealer = null;
+  state.partner = false;
+  state.ledger = null;
   state.expenses = null;
   state.points = [];
   state.produtos = [];
@@ -91,7 +93,8 @@ export function updateAdminUI(refresh = true) {
   const adminEls = document.querySelectorAll('.admin-only:not(#floating-cart-btn):not(#pdv-floating-panel)');
   adminEls.forEach(el => el.classList.toggle('hidden', !state.isAdmin));
 
-  document.querySelectorAll('[data-management]').forEach(el => el.hidden = !state.ready || !!state.dealer);
+  document.querySelectorAll('.finance-tab').forEach(el => el.hidden = !state.ledger);
+  document.querySelectorAll('[data-management]').forEach(el => el.hidden = !state.ready || !!state.dealer || state.partner);
   document.querySelectorAll('.dealer-tab').forEach(el => {
     el.hidden = !state.consign;
     el.textContent = state.dealer ? 'Meu ponto' : 'Revendedores';
@@ -118,7 +121,9 @@ export function updateAdminUI(refresh = true) {
 
 export function switchTab(tabName) {
   if (tabName !== 'catalogo' && (!state.ready || (state.dealer && tabName === 'estoque'))) return;
-  ['catalogo', 'vendas', 'estoque', 'revendas'].forEach(t => {
+  if (state.partner && ['estoque','revendas'].includes(tabName)) return;
+  if (tabName === 'financeiro' && !state.ledger) return;
+  ['catalogo', 'vendas', 'estoque', 'revendas','financeiro'].forEach(t => {
     document.getElementById(`view-${escapeHtmlAttr(t)}`).classList.add('hidden');
     const btn = document.getElementById(`tab-btn-${escapeHtmlAttr(t)}`);
     if (btn) {

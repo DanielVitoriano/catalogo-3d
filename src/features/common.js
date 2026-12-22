@@ -28,7 +28,7 @@ export const state = {
   catalogStatus: 'loading',
   produtos: [],
   vendas: [],
-  expenses: null,
+  partner: false, ledger: null, expenses: null,
   cart: []
 };
 export function escapeHtmlAttr(str) {

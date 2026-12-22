@@ -1,0 +1,327 @@
+--- a/catalogo/auth.py
++++ b/catalogo/auth.py
+@@ -46,7 +46,7 @@
+ 
+ 
+ def provision(name, password):
+-    if name.startswith("rev.") or not name.strip() or len(name) > 100 or not 12 <= len(password) <= 256:
++    if name.startswith(("rev.","socio.")) or not name.strip() or len(name) > 100 or not 12 <= len(password) <= 256:
+         raise ValueError("Informe um usuário e uma senha de 12 a 256 caracteres.")
+     salt = secrets.token_bytes(16)
+     with database(write=True) as db:
+@@ -68,10 +68,11 @@
+ 
+ def login(name, password):
+     now = int(time.time())
+-    reseller = name.startswith("rev.")
+-    users = "dealers" if reseller else "users"
++    partner = name.startswith("socio.")
++    reseller = partner or name.startswith("rev.")
++    users = "partners" if partner else "dealers" if reseller else "users"
+     column = "login" if reseller else "name"
+-    sessions = "dealer_sessions" if reseller else "sessions"
++    sessions = "partner_sessions" if partner else "dealer_sessions" if reseller else "sessions"
+     with (storage.connect if reseller else database)(write=True) as db:
+         sql = f"SELECT salt,digest,failures,retry_at FROM {users} WHERE {column}=?"
+         if reseller:
+@@ -88,7 +89,7 @@
+                 db.query(f"UPDATE {users} SET failures=?,retry_at=? WHERE {column}=?",
+                            (count, now + 300 if count >= 5 else 0, name))
+             return None
+-        token = ("rev." if reseller else "") + secrets.token_urlsafe(32)
++        token = ("socio." if partner else "rev." if reseller else "") + secrets.token_urlsafe(32)
+         db.query(f"UPDATE {users} SET failures=0,retry_at=0 WHERE {column}=?", (name,))
+         db.query(f"DELETE FROM {sessions} WHERE expires<=?", (now,))
+         db.query(f"INSERT INTO {sessions} VALUES(?,?,?)", (fingerprint(token), name, now + 8*3600))
+@@ -98,8 +99,9 @@
+ def identity(token):
+     if not token:
+         return None
+-    reseller = token.startswith("rev.")
+-    sessions = "dealer_sessions" if reseller else "sessions"
++    partner = token.startswith("socio.")
++    reseller = partner or token.startswith("rev.")
++    sessions = "partner_sessions" if partner else "dealer_sessions" if reseller else "sessions"
+     with (storage.connect if reseller else database)() as db:
+         row = db.query(f"SELECT name FROM {sessions} WHERE digest=? AND expires>?",
+                          (fingerprint(token), int(time.time()))).fetchone()
+@@ -107,7 +109,8 @@
+ 
+ 
+ def logout(token):
+-    reseller = token.startswith("rev.")
+-    sessions = "dealer_sessions" if reseller else "sessions"
++    partner = token.startswith("socio.")
++    reseller = partner or token.startswith("rev.")
++    sessions = "partner_sessions" if partner else "dealer_sessions" if reseller else "sessions"
+     with (storage.connect if reseller else database)(write=True) as db:
+         db.query(f"DELETE FROM {sessions} WHERE digest=?", (fingerprint(token),))
+--- a/catalogo/schema.sql
++++ b/catalogo/schema.sql
+@@ -65,3 +65,20 @@
+     descricao TEXT NOT NULL, canal TEXT NOT NULL, centavos BIGINT NOT NULL CHECK(centavos>0),
+     operador TEXT NOT NULL, cancelada BOOLEAN NOT NULL DEFAULT FALSE
+ );
++
++CREATE TABLE IF NOT EXISTS partners (
++    login TEXT PRIMARY KEY, ativo BOOLEAN NOT NULL, salt BYTEA NOT NULL, digest BYTEA NOT NULL,
++    failures INTEGER NOT NULL DEFAULT 0, retry_at BIGINT NOT NULL DEFAULT 0
++);
++CREATE TABLE IF NOT EXISTS partner_sessions (
++    digest TEXT PRIMARY KEY, name TEXT NOT NULL REFERENCES partners(login), expires BIGINT NOT NULL
++);
++CREATE TABLE IF NOT EXISTS settlements (
++    inicio TEXT PRIMARY KEY, fim TEXT NOT NULL, receita BIGINT NOT NULL, custo BIGINT NOT NULL,
++    despesas BIGINT NOT NULL, percentual_daniel INTEGER NOT NULL, percentual_socia INTEGER NOT NULL,
++    daniel BIGINT NOT NULL, socia BIGINT NOT NULL, reserva BIGINT NOT NULL, operador TEXT NOT NULL
++);
++CREATE TABLE IF NOT EXISTS distributions (
++    id TEXT PRIMARY KEY, dia TEXT NOT NULL, destino TEXT NOT NULL, centavos BIGINT NOT NULL,
++    nota TEXT NOT NULL, operador TEXT NOT NULL
++);
+--- a/catalogo/service.py
++++ b/catalogo/service.py
+@@ -39,8 +39,12 @@
+ def catalog(user):
+     with connect() as db:
+         from . import consign
++        from . import partnership
++        partner = bool(user and user.startswith("socio."))
+         current = consign.dealer(db, user)
+         points = consign.dashboard(db, current) if user else []
++        if partner:
++            points = [dict(login=p["login"],nome=p["nome"]) for p in points]
+         prices = {r["product"]: r["cents"] for r in db.query("SELECT * FROM resale_prices")} if user else {}
+         admin = bool(user and not current)
+         production = {r["product"]: r["cents"] for r in db.query("SELECT * FROM product_costs")} if admin else {}
+@@ -89,7 +93,9 @@
+                 )
+         from . import finance
+         extra = dict(despesas=finance.report(db, sales)) if admin else {}
+-        return dict(**extra, revendedores=points, perfil=("revendedor" if current else "admin") if user else None,
++        if admin:
++            extra["financeiro"] = partnership.snapshot(db)
++        return dict(**extra, revendedores=points, perfil="socio" if partner else ("revendedor" if current else "admin") if user else None,
+                     aceita_avulsos=bool(user and not current), produtos=products, vendas=list(sales.values()), **categories(db))
+ 
+ 
+@@ -232,8 +238,13 @@
+         action = data.get("action")
+         if action == "register_sale":
+             return register_sale(db, data, user, current)
+-        if current:
++        if current or user.startswith("socio."):
+             raise ValueError("Ação exclusiva do administrador.")
++        from . import partnership
++        if action in ("partner_account","close_period","opening_balance","distribution"):
++            return partnership.change(db,data,user)
++        if action in ("save_expense","cancel_expense"):
++            partnership.check_expense(db,data)
+         if action in ("save_expense", "cancel_expense", "fill_cost"):
+             from . import finance
+             return finance.change(db, data, user)
+--- a/test_api.py
++++ b/test_api.py
+@@ -197,3 +197,63 @@
+         self.assertEqual(expense["centavos"],1250)
+         post("cancel_expense",id="x")
+         self.assertEqual(view()["despesas"],[])
++
++    def test_partnership(self):
++        os.environ["DATABASE_URL"] = self.url
++        storage.initialize()
++        token = self.login()
++        def post(action, expected=200, who=token, **kw):
++            return self.request("catalogo",dict(action=action,**kw),who,expected)
++        def view():
++            return self.request("catalogo",token=token)["financeiro"]
++        self.assertNotIn("financeiro",self.request("catalogo"))
++        post("partner_account",ativo=True,senha="teste-da-socia")
++        partner = self.request("login",dict(username="socio.comercial",password="teste-da-socia"))["token"]
++        data = self.request("catalogo",token=partner)
++        self.assertEqual(data["perfil"],"socio")
++        self.assertNotIn("senha",data["financeiro"]["conta"])
++        for action in ("partner_account","close_period","opening_balance","distribution","save_expense",
++                       "save_product","save_categories","delete_product","create_dealer","fill_cost"):
++            post(action,400,partner)
++        sale = dict(itens=[dict(origem="avulso",descricao="Arte",qtd=2,preco=75,custo=20)],
++                    subtotal=150,total=150,desconto=0,pagamento="PIX")
++        post("register_sale",who=partner,sale=sale,request_id="v1")
++        with storage.connect(write=True) as db:
++            db.query("UPDATE sales SET data_hora='2024-01-05T10:00:00-03:00'")
++        expense = dict(id="x",dia="2024-01-05",descricao="Feira",categoria="Taxa",canal="direct",valor=10)
++        post("save_expense",**expense)
++        period = dict(inicio="2024-01-01",fim="2024-01-31",daniel=45,socia=35,totais=[15000,4000,1000])
++        post("close_period",400,**dict(period,totais=[15000,4000,0]))
++        post("close_period",**period)
++        post("close_period",400,**dict(period,inicio="2024-01-30"))
++        post("cancel_expense",400,id="x")
++        post("save_expense",400,**dict(expense,id="y"))
++        self.assertEqual(view()["saldos"],dict(daniel=4500,socia=3500,reserva=2000))
++        payment = dict(id="p1",destino="socia",dia="2024-02-01",valor=10)
++        post("opening_balance",**payment)
++        post("opening_balance",400,**payment)
++        post("distribution",**payment)
++        post("distribution",400,**payment)
++        post("distribution",400,**dict(payment,id="p2",valor=36))
++        self.assertEqual(view()["saldos"]["socia"],3500)
++        post("partner_account",ativo=False)
++        self.request("catalogo",token=partner,expected=401)
++
++    def test_unfinished_and_negative_period(self):
++        os.environ["DATABASE_URL"] = self.url
++        storage.initialize()
++        token = self.login()
++        def post(action, expected=200, **kw):
++            return self.request("catalogo",dict(action=action,**kw),token,expected)
++        sale = dict(itens=[dict(origem="avulso",descricao="Arte",qtd=1,preco=10)],
++                    subtotal=10,total=10,desconto=0,pagamento="PIX")
++        sid=post("register_sale",sale=sale,request_id="v1")["id_venda"]
++        with storage.connect(write=True) as db:
++            db.query("UPDATE sales SET data_hora='2024-01-05T10:00:00-03:00'")
++            pid=db.query("SELECT product_id FROM sale_items").fetchone()["product_id"]
++        period = dict(inicio="2024-01-01",fim="2024-01-31",daniel=45,socia=35,totais=[1000,0,0])
++        post("close_period",400,**period)
++        post("fill_cost",venda=sid,linha=pid,custo=12)
++        post("close_period",**dict(period,totais=[1000,1200,0]))
++        info=self.request("catalogo",token=token)["financeiro"]
++        self.assertEqual(info["saldos"],dict(daniel=0,socia=0,reserva=0))
+--- /dev/null
++++ b/catalogo/partnership.py
+@@ -0,0 +1,136 @@
++from datetime import date, datetime
++from zoneinfo import ZoneInfo
++import secrets
++
++from . import auth
++from .finance import cents
++from .service import field
++
++LOGIN = "socio.comercial"
++DESTINATIONS = ("daniel", "socia", "reserva")
++
++
++def today():
++    return datetime.now(ZoneInfo("America/Fortaleza")).date().isoformat()
++
++
++def day(data, key):
++    try:
++        return date.fromisoformat(field(data, key, 10)).isoformat()
++    except ValueError:
++        raise ValueError("Data inválida.") from None
++
++
++def lock(db):
++    # SQLite já abre transações de escrita com BEGIN IMMEDIATE.
++    if db.postgres:
++        db.query("LOCK TABLE settlements IN SHARE ROW EXCLUSIVE MODE")
++
++
++def snapshot(db):
++    account = db.query("SELECT login,ativo FROM partners WHERE login=?", (LOGIN,)).fetchone()
++    closed = [dict(r) for r in db.query("SELECT * FROM settlements ORDER BY fim DESC")]
++    entries = [dict(r) for r in db.query("SELECT * FROM distributions ORDER BY dia DESC,id")]
++    balances = {key:sum(r[key] for r in closed) for key in DESTINATIONS}
++    for entry in entries:
++        balances[entry["destino"]] += entry["centavos"]
++    return dict(conta=dict(account) if account else None, fechamentos=closed,
++                lancamentos=entries, saldos=balances, hoje=today())
++
++
++def account(db, data):
++    active = data.get("ativo")
++    if type(active) is not bool:
++        raise ValueError("Situação da conta inválida.")
++    password = data.get("senha", "")
++    if password:
++        if not isinstance(password, str) or not 12 <= len(password) <= 256:
++            raise ValueError("Use uma senha de 12 a 256 caracteres.")
++        salt = secrets.token_bytes(16)
++        db.query("""INSERT INTO partners(login,ativo,salt,digest) VALUES(?,?,?,?)
++                    ON CONFLICT(login) DO UPDATE SET ativo=excluded.ativo,salt=excluded.salt,
++                    digest=excluded.digest,failures=0,retry_at=0""",
++                 (LOGIN,active,salt,auth.derive(password,salt)))
++    elif not db.query("UPDATE partners SET ativo=? WHERE login=?", (active,LOGIN)).rowcount:
++        raise ValueError("Informe a senha inicial.")
++    db.query("DELETE FROM partner_sessions WHERE name=?", (LOGIN,))
++
++
++def close(db, data, user):
++    start, end = day(data,"inicio"), day(data,"fim")
++    if start > end or end >= today():
++        raise ValueError("Feche apenas períodos já encerrados, até ontem.")
++    if db.query("SELECT 1 FROM settlements WHERE inicio<=? AND fim>=?", (end,start)).fetchone():
++        raise ValueError("Já existe fechamento nesse intervalo.")
++    a,b = data.get("daniel"),data.get("socia")
++    if any(type(v) is not int or not 0<=v<=100 for v in (a,b)) or a+b>100:
++        raise ValueError("Percentuais inválidos.")
++    # O repasse da consignação pertence à data da venda, sem somar acertos.
++    row = db.query("""WITH periodo AS (
++        SELECT id_venda,total_final FROM sales WHERE substr(data_hora,1,10) BETWEEN ? AND ?
++    ), receitas AS (
++        SELECT p.id_venda,COALESCE(SUM(m.centavos),p.total_final) AS valor
++        FROM periodo p LEFT JOIN movements m ON m.venda=p.id_venda GROUP BY p.id_venda,p.total_final
++    )
++    SELECT (SELECT SUM(valor) FROM receitas) AS receita,
++           (SELECT SUM(centavos) FROM expenses WHERE NOT cancelada AND dia BETWEEN ? AND ?) AS despesas,
++           SUM(c.cents*i.qtd) AS custo, COUNT(*)-COUNT(c.cents) AS faltam
++    FROM periodo p JOIN sale_items i ON i.sale_id=p.id_venda
++    LEFT JOIN sale_costs c ON c.sale_id=i.sale_id AND c.product_id=i.product_id""",
++        (start,end,start,end)).fetchone()
++    if row["faltam"]:
++        raise ValueError("Preencha os custos pendentes em Vendas.")
++    totals = [int(row[key] or 0) for key in ("receita","custo","despesas")]
++    if not any(totals) or totals != data.get("totais"):
++        raise ValueError("Período vazio ou alterado. Atualize e confira os valores.")
++    profit = max(0,totals[0]-totals[1]-totals[2])
++    # Maiores restos, para dividir todos os centavos sem exceder o lucro.
++    weights = [a,b,100-a-b]
++    parts = [profit*w//100 for w in weights]
++    order = sorted(range(3), key=lambda i: profit*weights[i]%100, reverse=True)
++    for i in order[:profit-sum(parts)]:
++        parts[i] += 1
++    db.query("INSERT INTO settlements VALUES(?,?,?,?,?,?,?,?,?,?,?)",
++             (start,end,*totals,a,b,*parts,user))
++
++
++def change(db, data, user):
++    lock(db)
++    if data["action"] == "partner_account":
++        account(db,data)
++    elif data["action"] == "close_period":
++        close(db,data,user)
++    else:
++        key = field(data,"id",100)
++        target = field(data,"destino")
++        amount = cents(data.get("valor"))
++        when = day(data,"dia")
++        note = field(data,"nota",200,False)
++        opening = data["action"] == "opening_balance"
++        if not amount or when>today() or target not in DESTINATIONS:
++            raise ValueError("Confira a data, o valor e o destino.")
++        if opening:
++            if target!="socia":
++                raise ValueError("Saldo inicial exclusivo da sócia.")
++            key = "saldo-inicial"
++        else:
++            if key=="saldo-inicial" or amount>snapshot(db)["saldos"][target]:
++                raise ValueError("O valor supera o saldo disponível.")
++            amount = -amount
++        if not db.query("INSERT INTO distributions VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING",
++                        (key,when,target,amount,note,user)).rowcount:
++            raise ValueError("Lançamento já registrado. Atualize o extrato.")
++    return {}
++
++
++def check_expense(db, data):
++    lock(db)
++    if data["action"] == "cancel_expense":
++        row = db.query("SELECT dia FROM expenses WHERE id=?", (field(data,"id"),)).fetchone()
++        if not row:
++            return
++        when = row["dia"]
++    else:
++        when = day(data,"dia")
++    if db.query("SELECT 1 FROM settlements WHERE ? BETWEEN inicio AND fim", (when,)).fetchone():
++        raise ValueError("Este período financeiro já foi fechado.")

@@ -43,6 +43,7 @@ export function Header() {
           <button data-management onClick={() => switchTab('estoque')} id="tab-btn-estoque" className="admin-only hidden tab-btn px-4 py-1.5 rounded-lg text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
             <i className="fa-solid fa-boxes-stacked mr-1.5"></i>Produtos & Categorias
           </button>
+          <button hidden onClick={() => switchTab('financeiro')} id="tab-btn-financeiro" className="finance-tab px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-600">Financeiro</button>
           <button hidden onClick={() => switchTab('revendas')} id="tab-btn-revendas" className="dealer-tab px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-600">Revendas</button>
         </nav>
 
@@ -69,6 +70,7 @@ export function Header() {
         <button onClick={() => switchTab('catalogo')} className="text-xs font-bold text-indigo-600 py-1 px-3 rounded-lg bg-white shadow-sm">Catálogo</button>
         <button onClick={() => switchTab('vendas')} className="text-xs font-semibold text-slate-600 py-1 px-3 rounded-lg">Vendas</button>
         <button data-management onClick={() => switchTab('estoque')} className="text-xs font-semibold text-slate-600 py-1 px-3 rounded-lg">Gerenciar</button>
+        <button hidden onClick={() => switchTab('financeiro')} className="finance-tab text-xs font-semibold text-indigo-700">Financeiro</button>
         <button hidden onClick={() => switchTab('revendas')} className="dealer-tab text-xs font-semibold text-indigo-700">Revendas</button>
       </div>
     </header>

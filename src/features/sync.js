@@ -20,7 +20,9 @@ export async function syncFromGoogleSheet() {
     if (data.status === 'success') {
       state.ready = state.isAdmin;
       state.consign = state.ready && ['admin','revendedor'].includes(data.perfil);
-      state.expenses = data.perfil === "admin" && Array.isArray(data.despesas) ? data.despesas : null;
+      state.partner = data.perfil === 'socio';
+      state.ledger = data.financeiro ?? null;
+      state.expenses = (state.partner || data.perfil === 'admin') && Array.isArray(data.despesas) ? data.despesas : null;
       state.points = data.revendedores || [];
       state.dealer = data.perfil === 'revendedor' ? state.points[0] : null;
       if (data.perfil === 'revendedor' && !state.dealer?.chave) throw new Error('Conta de revenda incompleta.');

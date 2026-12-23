@@ -1,3 +1,4 @@
+import { displayMoney, moneyValue } from "./money.js";
 import { showPix } from './pix.js';
 import { parseNumberBR, formatBRL, state, escapeHtmlAttr } from "./common.js";
 import { minimizeFloatingPDV } from "./navigation.js";
@@ -15,7 +16,7 @@ export function previewCustomItem() {
     Number.isSafeInteger(cents) && cents > 0 && cents * qtd <= 1e14;
   document.getElementById('custom-total').textContent = valid ? formatBRL(cents * qtd / 100) : '—';
   document.getElementById('custom-submit').disabled = !descricao || !valid;
-  const custo = document.getElementById('custom-cost').value;
+  const custo = moneyValue(document.getElementById('custom-cost').value);
   return valid && descricao ? { ...(state.expenses && custo ? {custo} : {}), descricao, qtd, preco: cents / 100, origem: 'avulso' } : null;
 }
 
@@ -63,15 +64,25 @@ export function updateCartQty(id, delta) {
 export function changePrice(id) {
   const item = state.cart.find(i=>i.id===id);
   if (!state.dealer || !item || saving) return;
-  const value = prompt('Preço de venda por unidade (R$)', item.preco.toFixed(2).replace('.',','));
-  if (value === null) return;
-  const price = Number(value.replace(',','.'));
-  if (!/^\d+([.,]\d{1,2})?$/.test(value) || price<=0 || price>1e12) return alert('Informe um preço positivo com até duas casas decimais.');
-  item.preco = price;
+  const dialog=document.getElementById('price-dialog');
+  dialog.querySelector('form').reset();
+  dialog.dataset.id=id;
+  document.getElementById('cart-price').value=displayMoney(item.preco);
+  dialog.showModal();
+}
+
+export function saveCartPrice(event) {
+  event.preventDefault();
+  const dialog=event.currentTarget.closest('dialog');
+  const item=state.cart.find(i=>String(i.id)===dialog.dataset.id);
+  if (!state.dealer || !item || saving) return;
+  item.preco=Number(moneyValue(document.getElementById('cart-price').value));
+  dialog.close();
   renderCart();
 }
 
 export function clearCart() {
+  document.getElementById('price-dialog').close();
   document.getElementById('custom-dialog').close();
   pendingSale = undefined;
   state.cart = [];
@@ -113,7 +124,10 @@ export function renderCart() {
 }
 
 function readAmount(id) {
-  const value = document.getElementById(id).value.trim();
+  const el=document.getElementById(id);
+  if (!el.validity.valid && el.value) return NaN;
+  const raw=el.value.trim();
+  const value=id==='cart-discount' && document.getElementById('discount-unit').value==='percent' ? raw : moneyValue(raw);
   if (!value) return 0;
   if (!/^\d+([.,]\d{0,2})?$/.test(value)) return NaN;
   return Math.round(parseNumberBR(value) * 100);

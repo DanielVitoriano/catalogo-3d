@@ -1,3 +1,4 @@
+import { displayMoney, moneyValue } from "./money.js";
 import { parseNumberBR, formatBRL, state, escapeHtmlAttr, closeModal } from "./common.js";
 import { renderFilters, getProductTitle } from "./catalog.js";
 import { syncFromGoogleSheet, postToSheet } from "./sync.js";
@@ -100,6 +101,7 @@ export async function quickAddInlineCategory(kind) {
 }
 
 export function openProductFormModal(id = null) {
+  document.getElementById('product-form').reset();
   document.getElementById('inline-new-tipo').value = '';
   document.getElementById('inline-new-tema').value = '';
 
@@ -112,16 +114,15 @@ export function openProductFormModal(id = null) {
     document.getElementById('prod-tipo').value = p.tipo;
     document.getElementById('prod-tema').value = p.tema;
     document.getElementById('prod-material').value = p.material || 'PLA';
-    document.getElementById('prod-cost').value = p.custo ?? '';
-    document.getElementById('prod-revenda').value = p.revenda ?? '';
-    document.getElementById('prod-preco').value = parseNumberBR(p.preco);
+    document.getElementById('prod-cost').value = displayMoney(p.custo);
+    document.getElementById('prod-revenda').value = displayMoney(p.revenda);
+    document.getElementById('prod-preco').value = displayMoney(p.preco);
     document.getElementById('prod-disponivel').value = String(p.disponivel);
     document.getElementById('prod-imagem').value = p.imagem_url || '';
     document.getElementById('prod-link-modelo').value = p.link_modelo || '';
   } else {
     refreshProductCategorySelects();
     document.getElementById('modal-product-title').textContent = 'Novo Produto 3D';
-    document.getElementById('product-form').reset();
     document.getElementById('prod-id').value = '';
   }
   document.getElementById('modal-product-form').classList.remove('hidden');
@@ -148,8 +149,8 @@ export async function saveProductForm(e) {
     tipo: tipoEscolhido,
     tema: temaEscolhido,
     material: document.getElementById('prod-material').value.trim(),
-    ...(state.expenses ? { custo: document.getElementById('prod-cost').value || null } : {}),
-    ...(state.consign ? { revenda: document.getElementById('prod-revenda').value || null } : {}),
+    ...(state.expenses ? { custo: moneyValue(document.getElementById('prod-cost').value) || null } : {}),
+    ...(state.consign ? { revenda: moneyValue(document.getElementById('prod-revenda').value) || null } : {}),
     preco: parseNumberBR(document.getElementById('prod-preco').value),
     disponivel: document.getElementById('prod-disponivel').value === 'true',
     imagem_url: document.getElementById('prod-imagem').value.trim(),

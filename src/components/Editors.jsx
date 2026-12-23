@@ -1,3 +1,4 @@
+import { MoneyInput } from "./MoneyInput";
 import { closeModal } from "../features/common.js";
 import { quickAddInlineCategory, saveProductForm, addCategoryItem, saveCategoriesToSheet } from "../features/inventory.js";
 
@@ -41,20 +42,10 @@ export function Editors() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Material</label>
               <input type="text" id="prod-material" placeholder="Ex: PLA Silk / PETG" defaultValue="PLA" className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
-            </div>
-            <div>
-        <label hidden className="text-xs font-bold text-slate-700">Custo unitário (R$)
-          <input id="prod-cost" type="number" min="0" step="0.01" placeholder="Não informado" className="block w-full my-2 border rounded-lg p-2 text-base" />
-        </label>
-              <label hidden className="text-xs font-bold text-slate-700">Repasse por unidade (R$) · opcional
-                <input type="number" id="prod-revenda" step="0.01" min="0.01" placeholder="Sem revenda" className="w-full px-3.5 py-2 border rounded-xl text-sm mb-2" />
-              </label>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Preço de venda sugerido (R$) *</label>
-              <input type="number" id="prod-preco" step="0.01" min="0" required placeholder="15.00" className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">Disponível</label>
@@ -64,6 +55,19 @@ export function Editors() {
               </select>
             </div>
           </div>
+
+          <fieldset className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl bg-slate-50 p-3 text-xs font-semibold">
+            <legend className="text-slate-600">Valores por unidade (R$)</legend>
+            <label hidden>Custo
+              <MoneyInput id="prod-cost" placeholder="Não informado" className="block w-full mt-1 border rounded-lg p-2 text-base"/>
+            </label>
+            <label hidden>Revenda
+              <MoneyInput id="prod-revenda" min={0.01} placeholder="Sem revenda" className="block w-full mt-1 border rounded-lg p-2 text-base"/>
+            </label>
+            <label>Venda sugerida *
+              <MoneyInput id="prod-preco" required placeholder="0,00" className="block w-full mt-1 border rounded-lg p-2 text-base"/>
+            </label>
+          </fieldset>
 
           <div>
             <label className="block text-xs font-bold text-slate-700 mb-1">URL da Imagem (Foto do Produto)</label>

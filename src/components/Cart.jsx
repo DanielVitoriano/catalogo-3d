@@ -1,5 +1,7 @@
+import { useState } from "react";
+import { MoneyInput } from "./MoneyInput";
 import { expandFloatingPDV, minimizeFloatingPDV } from "../features/navigation.js";
-import { openCustomItem, previewCustomItem, submitCustomItem, clearCart, updateCartTotals, finalizeSale } from "../features/cart.js";
+import { saveCartPrice, openCustomItem, previewCustomItem, submitCustomItem, clearCart, updateCartTotals, finalizeSale } from "../features/cart.js";
 
 async function copyPix() {
   const code = document.getElementById('pix-code');
@@ -15,6 +17,7 @@ async function copyPix() {
 }
 
 export function Cart() {
+  const [percent,setPercent]=useState(false);
   return (<>
     <button
       id="floating-cart-btn"
@@ -76,11 +79,15 @@ export function Cart() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <label htmlFor="cart-discount" className="text-xs text-slate-600">Desconto</label>
-            <select id="discount-unit" aria-label="Unidade do desconto" onChange={updateCartTotals} className="border rounded-lg bg-white p-1 text-xs font-semibold">
+            <select id="discount-unit" aria-label="Unidade do desconto" onChange={e=>{
+              document.getElementById('cart-discount').value='';
+              setPercent(e.target.value==='percent');
+              updateCartTotals();
+            }} className="border rounded-lg bg-white p-1 text-xs font-semibold">
               <option value="money">R$</option>
               <option value="percent">%</option>
             </select>
-            <input type="text" inputMode="decimal" id="cart-discount" placeholder="0" onInput={() => updateCartTotals()} className="w-20 px-2.5 py-1 text-right text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+            {percent ? <input type="text" inputMode="decimal" id="cart-discount" placeholder="0" onInput={updateCartTotals} className="w-20 p-1 text-right text-xs border rounded-lg"/> : <MoneyInput id="cart-discount" placeholder="0,00" onInput={() => updateCartTotals()} className="w-20 px-2.5 py-1 text-right text-xs font-semibold bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />}
           </div>
           <span id="cart-discount-value" className="text-xs font-bold text-rose-600">- R$ 0,00</span>
         </div>
@@ -112,7 +119,7 @@ export function Cart() {
         <div id="cash-fields" hidden>
           <div className="grid grid-cols-2 gap-2 items-end">
             <label className="text-xs font-semibold text-slate-600">Recebido (R$)
-              <input id="cash-received" inputMode="decimal" placeholder="Valor exato" onInput={updateCartTotals}
+              <MoneyInput id="cash-received" placeholder="Valor exato" onInput={updateCartTotals}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base" />
             </label>
             <output id="cash-change" className="text-right font-bold text-sm pb-2" />
@@ -125,6 +132,17 @@ export function Cart() {
         </button>
       </div>
     </aside>
+    <dialog id="price-dialog" className="m-auto w-[90vw] max-w-sm rounded-2xl p-5 backdrop:bg-slate-900/60">
+      <form className="grid gap-4" onSubmit={saveCartPrice}>
+        <label className="font-semibold">Preço por unidade (R$)
+          <MoneyInput id="cart-price" min={0.01} required className="mt-2 w-full border rounded-lg p-3"/>
+        </label>
+        <div className="flex justify-between">
+          <button type="button" onClick={e=>e.currentTarget.closest('dialog').close()}>Cancelar</button>
+          <button className="rounded-lg bg-indigo-600 text-white p-3">Aplicar preço</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="custom-dialog" aria-labelledby="custom-title" className="m-auto w-[92vw] max-w-sm rounded-2xl p-5 backdrop:bg-slate-900/60">
       <form onInput={previewCustomItem} onSubmit={submitCustomItem} className="space-y-4 text-sm text-slate-700">
         <h2 id="custom-title" className="font-bold text-lg">Produto avulso</h2>
@@ -136,11 +154,11 @@ export function Cart() {
             <input id="custom-qty" type="number" required min="1" max="10000" defaultValue="1" className="block w-full mt-1 border rounded-lg p-2 text-base" />
           </label>
           <label>Preço unitário (R$)
-            <input id="custom-price" inputMode="decimal" required placeholder="0,00" className="block w-full mt-1 border rounded-lg p-2 text-base" />
+            <MoneyInput id="custom-price" required placeholder="0,00" className="block w-full mt-1 border rounded-lg p-2 text-base" />
           </label>
         </div>
         <label hidden className="text-xs font-bold text-slate-700">Custo unitário (R$)
-          <input id="custom-cost" type="number" min="0" step="0.01" placeholder="Não informado" className="block w-full my-2 border rounded-lg p-2 text-base" />
+          <MoneyInput id="custom-cost" min="0" placeholder="Não informado" className="block w-full my-2 border rounded-lg p-2 text-base" />
         </label>
         <div className="flex justify-between font-bold">Total do item <output id="custom-total" /></div>
         <div className="flex justify-between items-center gap-2">

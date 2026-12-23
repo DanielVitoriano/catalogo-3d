@@ -1,3 +1,5 @@
+import { moneyValue } from "../features/money";
+import { MoneyInput } from "./MoneyInput";
 import { useEffect, useState } from 'react';
 import { state, formatBRL } from '../features/common';
 import { postToSheet, syncFromGoogleSheet } from '../features/sync';
@@ -56,7 +58,7 @@ function Statement({ point, submit, busy }) {
           <label>Operação<select className={input} name="tipo" value={kind} onChange={e=>setKind(e.target.value)}>
             <option>Entrega</option><option>Devolução</option><option>Acerto</option>
           </select></label>
-          {kind === 'Acerto' ? <label>Valor recebido (R$)<input className={input} name="valor" type="number" min="0.01" step="0.01" max={point.saldo/100} required/></label> :
+          {kind === 'Acerto' ? <label>Valor recebido (R$)<MoneyInput className={input} name="valor" min="0.01" max={point.saldo/100} required/></label> :
             <><label>Produto<select key={kind} className={input} name="produto" required>
               <option value="">Selecione</option>
               {products.map(p=><option key={p.id} value={p.id}>{p.descricao} · {formatBRL(p.revenda)} · saldo {point.estoque[p.id]||0}</option>)}
@@ -100,6 +102,7 @@ export function Dealers() {
     if (busy) return;
     const form=event.currentTarget;
     const data=Object.fromEntries(new FormData(form));
+    if(data.valor) data.valor=moneyValue(data.valor);
     data.ativo=!!data.ativo;
     if (data.qtd) data.qtd=Number(data.qtd);
     if (data.action==='movement') {

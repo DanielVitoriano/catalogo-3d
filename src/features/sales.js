@@ -117,15 +117,6 @@ function filteredSales() {
 export function renderSalesTable() {
   const container = document.getElementById('sales-history-tree');
   const vendasList = filteredSales();
-  const channel = document.getElementById('sales-operator').value;
-  const from = document.getElementById('sales-from').value;
-  const to = document.getElementById('sales-to').value;
-  const expenses = state.expenses?.filter(e => (!channel || channel===e.canal) &&
-    (!from || e.dia>=from) && (!to || e.dia<=to));
-  window.dispatchEvent(new CustomEvent('finance', {
-    detail: expenses ? { sales:vendasList, expenses, channel, from, to } : null
-  }));
-
   if (vendasList.length === 0) {
     container.innerHTML = `
       <div class="py-10 px-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
@@ -219,7 +210,6 @@ export function renderSalesTable() {
           <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-slate-100 font-semibold">${escapeHtmlAttr(raw.forma_pagamento || '-')}</span></td>
           <td class="py-3 px-4 text-slate-500">${formatBRL(desc)}</td>
           <td class="py-3 px-4 text-right font-extrabold text-emerald-600">${formatBRL(val)}
-            ${state.expenses ? '<small class="block text-slate-500">'+(raw.custo_centavos==null ? 'Custo pendente' : 'Lucro bruto '+formatBRL((raw.receita_centavos-raw.custo_centavos)/100))+'</small>' : ''}
           </td>
         </tr>
       `).join('');

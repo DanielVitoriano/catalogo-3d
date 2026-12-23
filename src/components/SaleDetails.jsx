@@ -1,3 +1,4 @@
+import { MoneyInput } from "./MoneyInput";
 import { useEffect, useRef, useState } from 'react';
 import { state, formatBRL } from '../features/common';
 import { extractSaleDateParts } from '../features/sales';
@@ -26,9 +27,9 @@ function Sale({sale,close}) {
   const valid=items.some(i=>+i.qtd>0) && items.every(i=>String(i.qtd)!=='' && Number.isInteger(+i.qtd) &&
     +i.qtd>=0 && +i.qtd<=10000 && (!+i.qtd || Number.isSafeInteger(cents(i.preco)))) &&
     Number.isSafeInteger(total) && total>=0 && subtotal<=1e14;
-  const patch=fields=>setDraft({...draft,...fields});
+  const patch=fields=>setDraft(previous=>({...previous,...fields}));
   function update(index,fields) {
-    patch({itens:items.map((i,n)=>n===index?{...i,...fields}:i)});
+    setDraft(previous=>({...previous,itens:previous.itens.map((i,n)=>n===index?{...i,...fields}:i)}));
   }
   async function save(cancel) {
     if (busy || !admin || closed || (!cancel && !valid)) return;
@@ -71,7 +72,7 @@ function Sale({sale,close}) {
           {item.origem==='avulso' && <small>Produto avulso</small>}
           {editing ? <div className="grid grid-cols-2 gap-3 mt-2">
             <label>Quantidade<input className={input} type="number" min="0" max="10000" required value={item.qtd} onChange={e=>update(index,{qtd:e.target.value})}/></label>
-            <label>Preço unitário (R$)<input className={input} inputMode="decimal" disabled={!+item.qtd} required value={item.preco} onChange={e=>update(index,{preco:e.target.value})}/></label>
+            <label>Preço unitário (R$)<MoneyInput className={input} disabled={!+item.qtd} required defaultValue={item.preco} onValue={value=>update(index,{preco:value})}/></label>
           </div> : <p>{item.qtd} × {formatBRL(item.preco)}</p>}
           {state.expenses && <small className="text-slate-500">Custo unitário {item.custo_centavos==null?'pendente':money(item.custo_centavos)}</small>}
         </div>)}
@@ -79,7 +80,7 @@ function Sale({sale,close}) {
       {editing && <p>Use quantidade zero para remover um item. Os preços alterados valem apenas para esta venda. {dealer && 'O repasse por unidade será mantido.'}</p>}
       <div className="rounded-xl bg-slate-50 p-3 space-y-2">
         <p className="flex justify-between">Subtotal <span>{Number.isFinite(subtotal)?money(subtotal):'—'}</span></p>
-        {editing ? <label className="block">Desconto (R$)<input className={input} required inputMode="decimal" value={draft.desconto} onChange={e=>patch({desconto:e.target.value})}/></label> :
+        {editing ? <label className="block">Desconto (R$)<MoneyInput className={input} required defaultValue={draft.desconto} onValue={value=>patch({desconto:value})}/></label> :
         <p className="flex justify-between">Desconto <span>− {money(discount)}</span></p>}
         <p className="flex justify-between font-bold text-lg text-emerald-800">Total <span>{valid?money(total):'—'}</span></p>
         {!editing && state.expenses && <>

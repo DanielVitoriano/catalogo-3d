@@ -1,3 +1,4 @@
+import { displayMoney } from './money.js';
 import { hasSession } from '../apiSession';
 import { config } from '../config';
 
@@ -14,7 +15,7 @@ export function parseNumberBR(val) {
 }
 
 export function formatBRL(value) {
-  return `R$ ${Number(value || 0).toFixed(2).replace('.', ',')}`;
+  return `R$ ${displayMoney(value || 0)}`;
 }
 
 export const state = {

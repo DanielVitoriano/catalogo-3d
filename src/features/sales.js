@@ -208,8 +208,9 @@ export function renderSalesTable() {
       const isDayOpen = Boolean(salesAccordionState.days[d.dayKey]);
 
       const rowsHtml = d.sales.map(({ raw, val, desc, itemsCount, displayDateTime }) => `
-        <tr class="hover:bg-slate-50/80">
+        <tr data-action="saleDetails" data-arg0="${escapeHtmlAttr(raw.id_venda)}" class="cursor-pointer hover:bg-indigo-50 focus-within:bg-indigo-50">
           <td class="py-3 px-4">
+            <button type="button" class="font-semibold text-indigo-700 underline underline-offset-2">Ver detalhes</button>
             <span class="font-bold text-slate-800 block">${escapeHtmlAttr(raw.operator)} · ${escapeHtmlAttr(raw.id_venda || '-')}</span>
             <span class="text-[11px] text-slate-400">${escapeHtmlAttr(displayDateTime)}</span>
           </td>

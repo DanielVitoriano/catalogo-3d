@@ -8,6 +8,7 @@ export function handleAction(event) {
   if (!button) return;
   const { action, arg0, arg1 } = button.dataset;
   switch (action) {
+    case 'saleDetails': return window.dispatchEvent(new CustomEvent('sale-details',{detail:arg0}));
     case 'selectFilterFromBtn': return selectFilterFromBtn(button);
     case 'resetFilters': return resetFilters();
     case 'openDetailsModal': return openDetailsModal(arg0);

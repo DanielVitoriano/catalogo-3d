@@ -1,3 +1,4 @@
+import { SaleDetails } from "./SaleDetails";
 import { Finance } from "./Finance";
 import { renderSalesTable, setAllSalesGroupsExpanded, exportSalesCSV } from "../features/sales.js";
 
@@ -47,5 +48,6 @@ export function Sales() {
         <div id="sales-history-tree" className="p-4 sm:p-6 space-y-4"></div>
       </div>
     </section>
+    <SaleDetails />
   </>);
 }
